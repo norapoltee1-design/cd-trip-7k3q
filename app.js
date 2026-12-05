@@ -144,7 +144,8 @@ function stopHTML(p, prev, i, total, isExtra) {
   }
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
-  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" style="--c:${S.days[cur].c}">${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div><p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
+  const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div><p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
 }
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
@@ -163,6 +164,8 @@ function openSheet(idx) {
     A("🚕", "แท็กซี่จาก" + from + " (Amap)", navMode(prev, p, "car"));
   }
   if (p.ll && M().city) { PLAN.push({ p, prev }); B("🚇", "ค้นเส้นทางรถไฟฟ้าในแอป", `data-mtplan="${PLAN.length - 1}"`); }
+  if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("🧭", "ที่เที่ยวใกล้ๆ จุดนี้", `data-near="${idx}"`);
+  if (k !== "air") { A("⭐", "ดูรีวิวใน Trip.com", tripcomUrl(p.zh)); A("📕", "ดูรีวิวใน 小红书 (Xiaohongshu)", xhsUrl(p.zh)); }
   if (k !== "air") B("💬", "ถามทางเป็นภาษาจีน", `data-ask="${esc(p.zh)}"`);
   B("📋", "คัดลอกชื่อจีน", `data-copy="${esc(p.zh)}"`);
   if (k === "stop" && !isExtra) B("✏️", "แก้ไขสถานที่นี้", `data-edit="${i}"`);
@@ -424,6 +427,42 @@ function show(v) {
   window.scrollTo(0, 0);
 }
 
+/* ===== ลากที่จับ ⠿ เพื่อสลับลำดับสถานที่ในวัน (ลากใกล้ขอบจอแล้วเลื่อนจอตามให้) ===== */
+let DRAG = null;
+function dragMove() {
+  const d = DRAG; if (!d) return;
+  d.li.style.transform = `translateY(${d.lastY - d.y0 + scrollY - d.sy0}px)`;
+  const others = d.stops.filter(s => s !== d.li);
+  let to = 0; others.forEach(s => { const r = s.getBoundingClientRect(); if (d.lastY > r.top + r.height / 2) to++; });
+  d.to = to;
+  others.forEach(s => s.classList.remove("drop-before", "drop-after"));
+  if (to < others.length) others[to].classList.add("drop-before"); else others[others.length - 1].classList.add("drop-after");
+}
+document.addEventListener("pointerdown", e => {
+  const h = e.target.closest && e.target.closest(".drag"); if (!h || DRAG) return;
+  const li = h.closest("li.stop"), stops = [...document.querySelectorAll("#v-days .list li.stop[data-pi]")];
+  if (!li || stops.length < 2) return;
+  e.preventDefault();
+  try { h.setPointerCapture(e.pointerId); } catch (err) { }
+  DRAG = { li, from: +li.dataset.pi, to: +li.dataset.pi, stops, y0: e.clientY, sy0: scrollY, lastY: e.clientY };
+  li.classList.add("dragging"); document.body.classList.add("is-dragging");
+  const loop = () => {
+    if (!DRAG) return;
+    const y = DRAG.lastY; if (y < 110) scrollBy(0, -9); else if (y > innerHeight - 150) scrollBy(0, 9);
+    dragMove(); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+});
+document.addEventListener("pointermove", e => { if (DRAG) { DRAG.lastY = e.clientY; dragMove(); } });
+function endDrag() {
+  if (!DRAG) return;
+  const { from, to } = DRAG; DRAG = null; document.body.classList.remove("is-dragging");
+  if (to !== from) { const pts = S.days[cur].points, [p] = pts.splice(from, 1); pts.splice(to, 0, p); save(); toast("สลับลำดับแล้ว"); }
+  const y = scrollY; renderDays(); scrollTo(0, y);
+}
+document.addEventListener("pointerup", endDrag);
+document.addEventListener("pointercancel", endDrag);
+
 document.addEventListener("change", e => {
   const c = e.target; if (c.dataset && c.dataset.chk !== undefined) { S.checks = S.checks || {}; S.checks[c.dataset.chk] = c.checked; save(); renderNotes(); }
 });
@@ -451,6 +490,11 @@ document.addEventListener("click", e => {
   if (t.dataset.copy) return copy(t.dataset.copy);
   if (t.dataset.show) { const h = showCards()[+t.dataset.show]; if (h) showPhrase({ zh: h.zh, py: "", th: h.n + " · กรุณาพาไปที่นี่" }); return; }
   if (t.dataset.shdel) { S.shows.splice(+t.dataset.shdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.near !== undefined) {   // ที่เที่ยวใกล้ๆ: แทรกหลังจุดนี้ (ที่พักต้นวัน = แทรกต้นวัน, ท้ายวัน = ต่อท้าย)
+    const s = SHEETS[+t.dataset.near]; if (!s) return;
+    const at = s.k === "stop" ? s.i + 1 : s.prev ? S.days[cur].points.length : 0;
+    return nearbyDialog(s.p.ll, String(s.p.name).split(" · ")[0], at);
+  }
   if (t.dataset.fledit !== undefined) return flightForm(+t.dataset.fledit);
   if (t.dataset.flimp !== undefined) return flightImport();
   if (t.dataset.fladd !== undefined) return flightForm(null);
