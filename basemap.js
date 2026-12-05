@@ -61,9 +61,43 @@ const BM = (() => {
     };
   }
 
-  /* สร้าง/ผูกแผนที่แบบถาวรต่อ key (ย้าย element กลับเข้าหน้าเมื่อ render ใหม่) ถ้าเมืองเปลี่ยนจะสร้างแผนที่ใหม่ */
+  /* แผนที่ออนไลน์สำรอง (นอกเขตไฟล์ออฟไลน์): OpenFreeMap ฟรี ไม่ต้องใช้คีย์ (© OpenMapTiles · ข้อมูล OpenStreetMap)
+     โหลด style เองก่อน ถ้าเน็ตไม่มี/เว็บถูกบล็อก จะแจ้ง onFail ให้หน้าเว็บกลับไปใช้ผังเส้นตรง */
+  const webStyleP = {};
+  function webStyle() {
+    const u = "https://tiles.openfreemap.org/styles/" + (dark() ? "dark" : "liberty");
+    if (!webStyleP[u]) webStyleP[u] = Promise.race([
+      fetch(u).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))
+    ]).catch(e => { delete webStyleP[u]; throw e; });
+    return webStyleP[u];
+  }
+  function attachWeb(key, placeholder, opts, init) {
+    let o = inst[key];
+    if (o && o.city !== "_web") { try { o.markers.forEach(x => x.remove()); o.map && o.map.remove(); } catch (e) {} delete inst[key]; o = null; }
+    if (!o) {
+      const el = document.createElement("div");
+      el.className = "bmap";
+      o = inst[key] = { el, city: "_web", map: null, loaded: false, onLoad: [], markers: [] };
+      webStyle().then(st => {
+        if (inst[key] !== o) return;
+        const m = new maplibregl.Map({ container: el, style: st, center: opts.center || [104, 30.6], zoom: 9, minZoom: 2, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+        m.touchZoomRotate.disableRotation();
+        o.map = m;
+        m.on("load", () => { o.loaded = true; init && init(o); o.onLoad.forEach(f => f(o)); o.onLoad = []; });
+      }).catch(() => { o.failed = true; if (inst[key] === o) delete inst[key]; opts.onFail && opts.onFail(); });
+    }
+    o.el.style.height = (opts.height || 420) + "px";
+    placeholder.replaceWith(o.el);
+    if (o.map) setTimeout(() => o.map.resize(), 0);
+    return true;
+  }
+
+  /* สร้าง/ผูกแผนที่แบบถาวรต่อ key (ย้าย element กลับเข้าหน้าเมื่อ render ใหม่) ถ้าเมืองเปลี่ยนจะสร้างแผนที่ใหม่
+     opts.city = "_web" ใช้แผนที่ออนไลน์สำรอง */
   function attach(key, placeholder, opts, init) {
     if (!ok() || !placeholder) return false;
+    if (opts && opts.city === "_web") return attachWeb(key, placeholder, opts, init);
     const city = (opts && opts.city) || "chengdu", ci = CITIES[city];
     if (!ci) return false;
     let o = inst[key];

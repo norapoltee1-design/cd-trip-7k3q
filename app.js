@@ -193,6 +193,7 @@ function legEstimate(a, b) {
   const d = km(a.ll, b.ll); if (d < .03) return null;
   const road = d * 1.3;
   if (d < 1.2) return { km: road, min: Math.max(3, Math.round(road / 4.5 * 60)), mode: "walk" };
+  if (d >= 15) return { km: road, min: Math.round(road / 50 * 60 + 10), mode: "car" };   // ไกล/นอกเมือง: รถยนต์ ~50 กม./ชม.
   return { km: road, min: Math.round(road / 20 * 60 + 5), mode: "ride" };
 }
 const fmtMin = m => m >= 60 ? Math.floor(m / 60) + " ชม." + (m % 60 ? " " + (m % 60) + " นาที" : "") : m + " นาที";
@@ -209,7 +210,7 @@ function computeSummary(seq) {
   const cnt = Object.keys(TAG).filter(k => counts[k]).map(k => `${TAGI[k]} ${TAG[k]} ${counts[k]}`).join(" · ");
   return { stops, tk, tm, fk, flights, est, legs, cnt };
 }
-const EST_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:11px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ ~20 กม./ชม. + รอ 5 นาที) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน Amap</p>`;
+const EST_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:11px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน Amap</p>`;
 /* โหมดแผนที่ถนน: สรุปลอยบนแผนที่ + การ์ดลำดับจุดเลื่อนซ้าย-ขวาที่ขอบล่างแผนที่ */
 function mapOverlayHTML(seq) {
   const s = computeSummary(seq), pts = seq.filter(p => p.ll);
@@ -261,9 +262,13 @@ function renderDays() {
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const city = tripCity(), ci = CITIES[city];
   const inCity = !!ci && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
-  const fly = hasFlight(seq), useGL = BM.ok() && !day.flightMap && !fly && inCity;
+  const fly = hasFlight(seq), canGL = BM.ok() && !day.flightMap && !fly;
+  const cityMap = canGL && inCity;
+  // นอกเขตแผนที่ออฟไลน์ (เช่น เที่ยวนอกเมือง หรือเมืองอื่น) ใช้แผนที่ออนไลน์ ถ้าไม่มีเน็ต/โหลดไม่ได้ ค่อยเป็นผังเส้นตรง
+  const webMap = canGL && !inCity && seq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
+  const useGL = cityMap || webMap;
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
-  const mapNote = useGL || !seq.length ? "" : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
+  const mapNote = cityMap || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (วันนี้มีจุดนอกเขตแผนที่ออฟไลน์${ci ? "ของ" + ci.th : ""}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
   const tickable = day.points.filter(p => !p.kind || p.kind === "stop");   // สนามบิน/ที่พักติ๊กไม่ได้ ไม่นับ
   const stopsAll = tickable.length, doneN = tickable.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
@@ -271,7 +276,7 @@ function renderDays() {
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
     <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${prog}</div>
-    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${offlineBarHTML()}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
@@ -285,8 +290,14 @@ function renderDays() {
     <div class="section-title">โน้ตของวันนี้</div>
     <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;
   const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
-  if (useGL) { BM.attach("day", document.getElementById("daymap-ph"), { height: 440, city }, dayMapInit); dayMapUpdate(); refreshOfflineBars(); }
+  if (useGL) {
+    const first = seq.find(p => p.ll);
+    BM.attach("day", document.getElementById("daymap-ph"), { height: 440, city: webMap ? "_web" : city, center: first && GEO.gcj2wgs(first.ll), onFail: () => { WEBMAP_DEAD = true; if (view === "days") renderDays(); } }, dayMapInit);
+    dayMapUpdate(); if (cityMap) refreshOfflineBars();
+  }
 }
+let WEBMAP_DEAD = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
+window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
 
 function dayMapInit(o) {
   const m = o.map;
