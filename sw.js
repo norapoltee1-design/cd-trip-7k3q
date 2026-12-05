@@ -1,4 +1,4 @@
-const CACHE = "cd-trip-v4";
+const CACHE = "cd-trip-v5";
 const FILES = ["./","index.html","style.css","data.js","geo.js","metro.js","phrases.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

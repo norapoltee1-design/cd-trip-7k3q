@@ -33,6 +33,7 @@ function km(a, b) {
 }
 const fmtKm = d => d < 1 ? "~" + Math.max(10, Math.round(d * 100) * 10) + " ม." : "~" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " กม.";
 const TAG = { eat: "กิน", shop: "ช้อป", see: "เที่ยว", cafe: "คาเฟ่" };
+const TAGI = { eat: "🍜", shop: "🛍️", see: "⛩️", cafe: "☕" };
 const amapOpen = p => p.link || (p.ll ? markerUrl(p.ll, p.zh) : "https://uri.amap.com/search?keyword=" + enc(p.zh) + "&callnative=1");
 const googleOpen = p => p.ll ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
 const navMode = (a, b, mode) => `https://uri.amap.com/navigation?from=${a.ll[0]},${a.ll[1]},${enc(a.zh)}&to=${b.ll[0]},${b.ll[1]},${enc(b.zh)}&mode=${mode}&policy=1&coordinate=gaode&callnative=1`;
@@ -98,7 +99,7 @@ function drawMap(day, seq) {
     if (p.kind === "hotel") m += `<g><rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="7" fill="var(--jade)" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">H</text></g>`;
     else if (p.kind === "air") m += `<g><rect x="${(x - 21).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="42" height="24" rx="7" fill="var(--sky)" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${esc(p.code)}</text></g>`;
     else if (p.kind === "extra") m += `<g><circle cx="${X}" cy="${Y}" r="11" fill="var(--map)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 2"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle" style="fill:var(--muted)">+</text></g>`;
-    else m += `<g><circle cx="${X}" cy="${Y}" r="13" fill="${day.c}" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${p.no}</text></g>`;
+    else m += `<g class="mk" data-no="${p.no}"><circle cx="${X}" cy="${Y}" r="18" fill="transparent"/><circle cx="${X}" cy="${Y}" r="13" fill="${day.c}" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${p.no}</text></g>`;
   });
   let labs = "";
   if (nodes.length <= 6) nodes.forEach(n => {
@@ -120,7 +121,13 @@ function drawMap(day, seq) {
 let cur = 0, view = "days", editing = false;
 const pad = n => n;
 
+function tripDayIndex() {
+  const t0 = new Date(2026, 11, 31), n = new Date(), t1 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  return Math.round((t1 - t0) / 86400000);
+}
 function renderHero() {
+  const di = tripDayIndex();
+  $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di <= 5 ? `วันนี้คือ DAY ${di} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
   const stops = S.days.reduce((a, d) => a + d.points.length, 0);
   $("#stats").innerHTML = `<span class="stat"><b>6</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span><span class="stat"><b>4</b>เที่ยวบิน</span><span class="stat"><b>2</b>ที่พัก</span>`;
 }
@@ -133,34 +140,36 @@ function stopHTML(p, prev, i, total, isExtra) {
   const k = p.kind || "stop";
   const badge = k === "hotel" ? "H" : k === "air" ? esc(p.code) : k === "extra" ? "+" : p.no;
   const cls = k === "hotel" ? "hotel" : k === "air" ? "air" : k === "extra" ? "extra" : "";
-  const tag = p.tag ? `<span class="tag ${p.tag}">${TAG[p.tag]}</span>` : k === "hotel" ? `<span class="tag">ที่พัก</span>` : "";
+  const tag = p.tag ? `<span class="tag ${p.tag}">${TAGI[p.tag] || ""} ${TAG[p.tag]}</span>` : k === "hotel" ? `<span class="tag">ที่พัก</span>` : "";
   const hint = metroHintFor(p);
   let metro = "";
   if (hint) metro = `<div class="metro-line"><span class="mdot"></span><span>ใกล้ <b>${esc(hint.st)}</b> ${esc(hint.lines)} · ${esc(hint.note)} <span class="status ${hint.status}">${hint.status === "src" ? "จากแหล่งข้อมูล ยังไม่ตรวจ Amap" : "ยังไม่ตรวจ"}</span></span></div>`;
-  let acts = "";
+  let acts = "", more = "";
   if (k !== "air" || p.code === "CTU") {
-    acts += `<a class="btn sm" href="${esc(amapOpen(p))}" target="_blank" rel="noopener">${IC.pin}Amap</a>`;
-    acts += `<a class="btn sm" href="${esc(googleOpen(p))}" target="_blank" rel="noopener">${IC.g}Google Maps</a>`;
-    acts += `<button class="btn sm ghost" data-copy="${esc(p.zh)}">${IC.cp}ชื่อจีน</button>`;
-    if (k !== "air") acts += `<button class="btn sm ghost" data-ask="${esc(p.zh)}">ถามทาง</button>`;
+    acts += `<a class="btn primary" href="${esc(amapOpen(p))}" target="_blank" rel="noopener">${IC.pin}นำทางใน Amap</a>`;
+    acts += `<a class="btn" href="${esc(googleOpen(p))}" target="_blank" rel="noopener">${IC.g}Google</a>`;
+    more += `<button class="chipbtn" data-copy="${esc(p.zh)}">${IC.cp}ชื่อจีน</button>`;
+    if (k !== "air") more += `<button class="chipbtn" data-ask="${esc(p.zh)}">💬 ถามทาง</button>`;
   }
   if (prev && prev.ll && p.ll && prev.kind !== "air" && k !== "air") {
     const d = km(prev.ll, p.ll);
     if (d > .03) {
       const from = prev.kind === "hotel" ? "ที่พัก" : prev.no || "จุดก่อน";
-      if (d < 1.5) acts += `<a class="btn sm" href="${esc(navMode(prev, p, "walk"))}" target="_blank" rel="noopener">${IC.nav}เดินจาก ${from}</a>`;
+      if (d < 1.5) more += `<a class="chipbtn" href="${esc(navMode(prev, p, "walk"))}" target="_blank" rel="noopener">🚶 เดินจาก ${from}</a>`;
       else {
-        acts += `<a class="btn sm" href="${esc(navMode(prev, p, "bus"))}" target="_blank" rel="noopener">${IC.nav}รถไฟฟ้า/บัส จาก ${from}</a>`;
-        acts += `<a class="btn sm" href="${esc(navMode(prev, p, "car"))}" target="_blank" rel="noopener">${IC.nav}แท็กซี่</a>`;
+        more += `<a class="chipbtn" href="${esc(navMode(prev, p, "bus"))}" target="_blank" rel="noopener">🚇 รถไฟฟ้า/บัส จาก ${from}</a>`;
+        more += `<a class="chipbtn" href="${esc(navMode(prev, p, "car"))}" target="_blank" rel="noopener">🚕 แท็กซี่</a>`;
       }
     }
   }
+  const dk = S.days[cur].id + "|" + p.zh, isDone = k === "stop" && S.done && S.done[dk];
   let ed = "";
   if (editing && !isExtra && k === "stop") {
     ed = `<div class="edit-row"><button class="btn sm" data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn sm" data-mv="1" data-i="${i}" ${i === total - 1 ? "disabled" : ""}>↓</button><button class="btn sm ghost" data-del="${i}">ลบ</button></div>`;
   }
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
-  return `<li class="stop" style="--c:${S.days[cur].c}"><span class="badge ${cls}">${badge}</span><div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div><p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${ed}</div></li>`;
+  const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" style="--c:${S.days[cur].c}">${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div><p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
 }
 function legHTML(prev, p) {
   if (p.leg === "flight") return `<li class="leg flight">✈ ${esc(p.legText || "")}</li>`;
@@ -184,8 +193,11 @@ function renderDays() {
   let extras = "";
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const note = S.notes[day.id] || "";
+  const stopsAll = day.points.length, doneN = day.points.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
+  const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
+  const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)} · ${esc(day.sum)}</p></div>
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)} · ${esc(day.sum)}</p>${prog}</div>
     <div class="mapbox">${drawMap(day, seq)}</div>
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
@@ -195,7 +207,7 @@ function renderDays() {
     ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
     <ul class="list">${items}</ul>${extras}
     <div class="section-title">โน้ตของวันนี้</div>
-    <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>`;
+    <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;
   const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
 }
 
@@ -356,7 +368,15 @@ document.addEventListener("change", e => {
   const c = e.target; if (c.dataset && c.dataset.chk !== undefined) { S.checks = S.checks || {}; S.checks[c.dataset.chk] = c.checked; save(); renderNotes(); }
 });
 document.addEventListener("click", e => {
+  const mk = e.target.closest(".mk");
+  if (mk && mk.dataset.no) {
+    if (view !== "days") show("days");
+    const el = document.getElementById("stop-" + mk.dataset.no);
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
+    return;
+  }
   const t = e.target.closest("button,a"); if (!t) return;
+  if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
   if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); renderMap(); return; }
   if (t.classList.contains("tab")) return show(t.dataset.v);
   if (t.dataset.copy) return copy(t.dataset.copy);
@@ -372,5 +392,6 @@ document.addEventListener("click", e => {
   if (t.id === "b-add") return addPlaceDialog();
 });
 
+{ const di = tripDayIndex(); if (di >= 0 && di <= 5) cur = di; }
 renderAll(); show("days");
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
