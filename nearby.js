@@ -11,7 +11,21 @@ const POI_KIND = {
 const tripcomUrl = zh => "https://www.trip.com/global-search/searchlist/search?keyword=" + encodeURIComponent(zh);
 const xhsUrl = zh => "https://www.xiaohongshu.com/search_result?keyword=" + encodeURIComponent(zh);
 
-const walkMin = d => Math.max(1, Math.round(d * 1.3 / 4.5 * 60));
+/* ชื่ออังกฤษของสถานที่ในแผน: ที่บันทึกไว้ หรือหาจากชื่อจีนในที่เที่ยวแนะนำ/OSM (ชื่ออังกฤษ หรือพินอิน) */
+let EN_BY_ZH = null;
+function enOf(p) {
+  if (!p) return "";
+  if (p.en) return p.en;
+  if (!EN_BY_ZH) {
+    EN_BY_ZH = {};
+    if (typeof POI !== "undefined") Object.values(POI).forEach(l => l.forEach(r => { const e = r[3] || r[7]; if (e && !EN_BY_ZH[r[2]]) EN_BY_ZH[r[2]] = e; }));
+    Object.values(SUGGEST).forEach(l => l.forEach(s => { if (s.en) EN_BY_ZH[s.zh] = s.en; }));
+  }
+  return EN_BY_ZH[p.zh] || "";
+}
+/* ชื่ออังกฤษสำหรับคัดลอก: enOf หรือชื่อที่แสดงถ้าเป็นภาษาอังกฤษอยู่แล้ว */
+function enName(p) { const n = String(p.name || "").split(" · ")[0]; return enOf(p) || (/^[\x20-\x7E]+$/.test(n) ? n : ""); }
+const walkMin =d => Math.max(1, Math.round(d * 1.3 / 4.5 * 60));
 const fmtDist = d => d < 1 ? Math.round(d * 100) * 10 + " ม." : d.toFixed(1) + " กม.";
 function cityAt(ll) { const w = GEO.gcj2wgs(ll); return Object.keys(CITIES).find(k => inBBox(w, CITIES[k].bbox)) || null; }
 
@@ -20,13 +34,13 @@ function nearbyList(ll, R) {
   const out = [], seen = new Set();
   (typeof SUGGEST !== "undefined" && SUGGEST[city] || []).forEach(s => {
     const p = suggestLL(s), d = km(ll, p); seen.add(s.zh);
-    if (d <= R && d > .03) out.push({ star: true, name: s.name, zh: s.zh, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: p, d, sc: 8, desc: s.desc });
+    if (d <= R && d > .03) out.push({ star: true, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: p, d, sc: 8, desc: s.desc });
   });
   (typeof POI !== "undefined" && POI[city] || []).forEach(r => {
     if (seen.has(r[2])) return;
     const p = GEO.wgs2gcj([r[0], r[1]]), d = km(ll, p); if (d > R || d < .03) return;
-    const kd = POI_KIND[r[5]] || POI_KIND.attraction, main = r[4] || r[3] || r[2];
-    out.push({ name: main, zh: r[2], sub: kd[1] + (r[4] && r[3] ? " · " + r[3] : ""), tag: kd[2], icon: kd[0], ll: p, d, sc: r[6], desc: kd[1] + (r[3] && main !== r[3] ? " · " + r[3] : "") });
+    const kd = POI_KIND[r[5]] || POI_KIND.attraction, en = r[3] || r[7] || "", main = r[4] || en || r[2];
+    out.push({ name: main, zh: r[2], en, sub: kd[1], tag: kd[2], icon: kd[0], ll: p, d, sc: r[6], desc: kd[1] });
   });
   out.sort((a, b) => (a.d - a.sc * .22 - (a.star ? .8 : 0)) - (b.d - b.sc * .22 - (b.star ? .8 : 0)));   // ใกล้ + เด่น ขึ้นก่อน
   return { city, list: out.slice(0, 40) };
@@ -45,7 +59,7 @@ function nearbyDialog(ll, label, insertAt) {
         <span style="flex:0 0 8px"></span>${[1, 2, 5].map(r => `<button class="sg-tag ${r === R ? "on" : ""}" data-nbr="${r}">${r} กม.</button>`).join("")}</div>
       <div class="sg-list">${rows.length ? rows.map((x, i) => {
         const w = inDay(x.zh) ? "today" : inTrip(x.zh);
-        return `<div class="sg-row"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b><span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}</div>`;
+        return `<div class="sg-row"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}</div>`;
       }).join("") : `<p class="mut" style="margin:8px 2px">ไม่พบในระยะ ${R} กม. ลองขยายระยะ</p>`}</div>`;
     $("#nb").onclick = e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
@@ -53,7 +67,7 @@ function nearbyDialog(ll, label, insertAt) {
       if (b.dataset.nbr) { R = +b.dataset.nbr; return draw(); }
       if (b.dataset.nb !== undefined) {
         const x = list[+b.dataset.nb]; if (!x) return;
-        day.points.splice(Math.min(at, day.points.length), 0, { tag: x.tag, name: x.name, zh: x.zh, desc: x.desc || "", ll: x.ll });
+        day.points.splice(Math.min(at, day.points.length), 0, { tag: x.tag, name: x.name, zh: x.zh, en: x.en || "", desc: x.desc || "", ll: x.ll });
         at++; save(); renderDays(); renderHero(); draw(); toast("เพิ่ม " + x.name + " แล้ว");
       }
     };

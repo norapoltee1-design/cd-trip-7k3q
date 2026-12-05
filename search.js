@@ -35,6 +35,7 @@ const FIND_WORDS = [
   { re: /สวนสาธารณะ|สวน|park/i, th: "สวน", zh: ["公园"], kinds: ["park"], tag: "see" }
 ];
 const FOOD_TYPE = { r: "ร้านอาหาร", c: "คาเฟ่", f: "ฟาสต์ฟู้ด" };
+const normName = s => String(s || "").toLowerCase().replace(/[\s'’·\-_.()（）]/g, "");
 
 const FOOD = {};
 function loadFood(city) {
@@ -56,34 +57,37 @@ async function findPlaces(q, anchor) {
   q = q.trim(); if (!q) return { word: null, list: [] };
   const word = FIND_WORDS.find(w => w.re.test(q)) || null;
   const city = cityAt(anchor.ll) || (CITIES[tripCity()] ? tripCity() : null);
-  const ql = q.toLowerCase(), byName = s => s && String(s).toLowerCase().includes(ql);
+  // ชื่อเทียบได้ทั้งตรงตัว และแบบไม่สนช่องว่าง/ขีด (พิมพ์ "xiaolongkan" เจอ "Xiao Long Kan", "kuanzhai" เจอ "Kuanzhai Alley")
+  const ql = q.toLowerCase(), qn = normName(q);
+  const byName = s => s && (String(s).toLowerCase().includes(ql) || (qn.length >= 3 && normName(s).includes(qn)));
   const hitZh = zh => word && word.zh.some(k => zh.includes(k)) && !(word.not || []).some(k => zh.includes(k));
   const out = [], seen = new Set();
   const add = x => { const k = x.zh + "|" + x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3); if (seen.has(k)) return; seen.add(k); x.d = km(anchor.ll, x.ll); out.push(x); };
   // ที่เที่ยวแนะนำ (ทุกเมือง ค้นด้วยชื่อ)
   Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
-    if (byName(s.name) || byName(s.zh) || (word && (hitZh(s.zh) || (word.tag === s.tag && !word.zh.length && !word.kinds))))
-      add({ star: true, name: s.name, zh: s.zh, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+    const nameHit = byName(s.name) || byName(s.zh) || byName(s.en);
+    if (nameHit || (word && (hitZh(s.zh) || (word.tag === s.tag && !word.zh.length && !word.kinds))))
+      add({ star: true, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
-      const hit = word ? (word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe" : byName(r[2]) || byName(r[3]) || byName(r[4]);
-      if (hit) add({ name: r[4] || r[3] || r[2], zh: r[2], sub: kd[1] + (r[4] && r[3] ? " · " + r[3] : ""), tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
+      const hit = word ? (word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe" : byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]);
+      if (hit) add({ name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
       const zh = r[2], cu = r[5] || "";
       const isFoodWord = word && (word.tag === "eat" || word.tag === "cafe");
       const hit = word ? isFoodWord && (hitZh(zh) || word.cu.some(c => cu.includes(c)) || (!!word.am && word.am.includes(r[4])))
-        : byName(zh) || byName(r[3]);
+        : byName(zh) || byName(r[3]) || byName(r[6]);
       if (!hit) return;
       const t = r[4] === "c" ? "cafe" : "eat";
-      add({ name: r[3] || zh, zh, sub: isFoodWord && word.th !== "ร้านอาหาร" ? word.th : FOOD_TYPE[r[4]], tag: t, icon: TAGI[t], ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
+      add({ name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: isFoodWord && word.th !== "ร้านอาหาร" ? word.th : FOOD_TYPE[r[4]], tag: t, icon: TAGI[t], ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
     });
   }
   // หาตามประเภท = ใกล้สุดก่อน | หาตามชื่อ = ที่เที่ยวแนะนำ > ที่เที่ยว > ร้าน (ร้านสาขา "xx店" มักมีชื่อย่านติดมา)
-  const rank = x => word ? x.d - (x.star ? .5 : 0) : x.d + (x.food ? 4 : 0) - (x.star ? 8 : 0);
+  const rank = x => x.star && x.nameHit ? x.d - 1000 : word ? x.d - (x.star ? .5 : 0) : x.d + (x.food ? 4 : 0) - (x.star ? 8 : 0);
   out.sort((a, b) => rank(a) - rank(b));
   return { word, city, list: out.slice(0, 30) };
 }
@@ -102,7 +106,7 @@ async function photonSearch(q, anchor) {
     return (j.features || []).map(f => {
       const p = f.properties || {}, c = f.geometry && f.geometry.coordinates; if (!c || !p.name) return null;
       const ll = GEO.wgs2gcj([c[0], c[1]]), where = [p.district, p.city, p.country].filter(Boolean).join(" · ");
-      return { web: true, name: p.name, zh: p.name, sub: where, tag: "see", icon: "🌐", ll, d: km(anchor.ll, ll) };
+      return { web: true, name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: where, tag: "see", icon: "🌐", ll, d: km(anchor.ll, ll) };
     }).filter(Boolean).filter((x, i, a) => !a.slice(0, i).some(y => y.name === x.name && km(y.ll, x.ll) < .4));   // ชื่อซ้ำที่จุดเดียวกัน (สถานี/อาคาร/ชานชาลา)
   } catch (e) { return []; }
 }
@@ -123,7 +127,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
   if (!inp) return;
   let seq = 0, timer = null, last = { list: [] };
   const anchor = () => an[sel ? +sel.value : 0] || an[0];
-  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}<span class="sg-d">${esc(x.sub || "")}</span><span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""} · <a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">ดูหมุดใน Amap</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
+  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}<span class="sg-d">${esc(x.sub || "")}</span><span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""} · <a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">ดูหมุดใน Amap</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
   const draw = (r, web, loadingWeb) => {
     const q = inp.value.trim(), a = anchor();
     if (!q) { res.innerHTML = ""; onToggle && onToggle(false); return; }

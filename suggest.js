@@ -75,4 +75,25 @@ const SUGGEST = {
     { tag: "see", name: "สวนเจ้าหลิน", zh: "兆麟公园", w: [126.61711, 45.77529], desc: "สวนกลางเมืองใกล้ถนนจงยาง" }
   ]
 };
+/* ชื่ออังกฤษที่ใช้กันทั่วไป (ใช้พิมพ์ค้นใน Didi/Google/Trip.com และค้นในแอปด้วยภาษาอังกฤษ) */
+const SUGGEST_EN = {
+  "成都大熊猫繁育研究基地": "Chengdu Research Base of Giant Panda Breeding", "宽窄巷子": "Kuanzhai Alley", "锦里古街": "Jinli Ancient Street",
+  "武侯祠": "Wuhou Shrine", "春熙路": "Chunxi Road", "成都太古里": "Sino-Ocean Taikoo Li Chengdu", "大慈寺": "Daci Temple", "人民公园": "People's Park",
+  "杜甫草堂": "Du Fu Thatched Cottage", "文殊院": "Wenshu Monastery", "四川博物院": "Sichuan Museum", "金沙遗址博物馆": "Jinsha Site Museum",
+  "安顺廊桥": "Anshun Bridge", "东郊记忆": "Eastern Suburb Memory (Dongjiao Jiyi)", "建设路": "Jianshe Road", "青羊宫": "Qingyang Palace",
+  "故宫博物院": "The Palace Museum (Forbidden City)", "天安门广场": "Tiananmen Square", "天坛公园": "Temple of Heaven", "颐和园": "Summer Palace",
+  "圆明园遗址公园": "Old Summer Palace (Yuanmingyuan)", "景山公园": "Jingshan Park", "北海公园": "Beihai Park", "南锣鼓巷": "Nanluoguxiang",
+  "什刹海": "Shichahai", "王府井大街": "Wangfujing Street", "雍和宫": "Lama Temple (Yonghe Temple)", "798艺术区": "798 Art District",
+  "国家体育场": "National Stadium (Bird's Nest)", "前门大街": "Qianmen Street", "恭王府": "Prince Gong's Mansion",
+  "八达岭长城": "Badaling Great Wall", "慕田峪长城": "Mutianyu Great Wall",
+  "外滩": "The Bund", "东方明珠广播电视塔": "Oriental Pearl Tower", "上海中心大厦": "Shanghai Tower", "陆家嘴": "Lujiazui", "豫园": "Yu Garden",
+  "上海城隍庙": "City God Temple of Shanghai", "南京路步行街": "Nanjing Road Pedestrian Street", "新天地": "Xintiandi", "田子坊": "Tianzifang",
+  "武康路": "Wukang Road", "静安寺": "Jing'an Temple", "上海博物馆": "Shanghai Museum", "外白渡桥": "Waibaidu Bridge (Garden Bridge)",
+  "云南南路": "Yunnan South Road", "上海迪士尼乐园": "Shanghai Disneyland", "朱家角古镇": "Zhujiajiao Water Town",
+  "中央大街": "Central Street (Zhongyang Dajie)", "圣索菲亚大教堂": "Saint Sophia Cathedral", "哈尔滨冰雪大世界": "Harbin Ice and Snow World",
+  "太阳岛风景区": "Sun Island", "哈尔滨防洪纪念塔": "Flood Control Monument", "斯大林公园": "Stalin Park", "哈尔滨极地公园": "Harbin Polarland",
+  "东北虎林园": "Siberian Tiger Park", "中华巴洛克街区": "Chinese Baroque Street (Laodaowai)", "极乐寺": "Jile Temple", "龙塔": "Dragon Tower",
+  "黑龙江省博物馆": "Heilongjiang Provincial Museum", "哈尔滨大剧院": "Harbin Opera House", "兆麟公园": "Zhaolin Park"
+};
+Object.values(SUGGEST).forEach(l => l.forEach(s => { s.en = SUGGEST_EN[s.zh] || ""; }));
 const suggestLL = s => s.g ? s.g : GEO.wgs2gcj(s.w);

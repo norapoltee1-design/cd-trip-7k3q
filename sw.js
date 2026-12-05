@@ -1,4 +1,4 @@
-const CACHE = "cd-trip-v25";
+const CACHE = "cd-trip-v26";
 const FILES = ["./","index.html","style.css","data.js","cities.js","trips.js","geo.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","basemap.js","metro-ui.js","phrases.js","suggest.js","poi.js","nearby.js","search.js","placeform.js","world.js","flightmap.js","flights.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","fonts/mitr-400-thai.woff2","fonts/mitr-400-latin.woff2","fonts/mitr-500-thai.woff2","fonts/mitr-500-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
 self.addEventListener("install", e => {
   // cache: "reload" = ข้ามแคช HTTP ของเบราว์เซอร์ ป้องกันการเก็บไฟล์รุ่นเก่าไว้ใต้ชื่อแคชใหม่
@@ -6,14 +6,14 @@ self.addEventListener("install", e => {
 });
 self.addEventListener("activate", e => {
   // เก็บแคชแผนที่ออฟไลน์ (cd-map-*) ไว้เสมอ ลบเฉพาะแคชแอปรุ่นเก่า
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !k.startsWith("cd-map-")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && (!k.startsWith("cd-map-") || k === "cd-map-food-v1")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.endsWith(".pmtiles")) return;   // ไฟล์แผนที่จัดการในหน้าเว็บเอง (Range request)
   if (url.pathname.includes("/food/")) {   // ข้อมูลร้านอาหารต่อเมือง: เก็บแยกถาวร (ไม่ลบตอนอัปเดตแอป) ใช้ออฟไลน์ได้หลังโหลดครั้งแรก
-    e.respondWith(caches.open("cd-map-food-v1").then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
+    e.respondWith(caches.open("cd-map-food-v2").then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   e.respondWith(

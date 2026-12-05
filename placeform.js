@@ -19,12 +19,13 @@ const fmtLL = ll => ll ? ll[0].toFixed(6) + "," + ll[1].toFixed(6) : "";
 
 function placeForm(idx, draft) {
   const day = S.days[cur], editing = idx != null && idx >= 0, base = editing ? day.points[idx] : {};
-  const v = Object.assign({ name: base.name || "", zh: base.zh || "", tag: base.tag || "see", desc: base.desc || "", ll: base.ll || null }, draft || {});
+  const v = Object.assign({ name: base.name || "", zh: base.zh || "", en: editing ? enOf(base) : "", tag: base.tag || "see", desc: base.desc || "", ll: base.ll || null }, draft || {});
   const canPick = BM.ok() && !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
   dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขสถานที่" : "เพิ่มสถานที่"} · DAY ${esc(day.no)}</h3>
     ${editing || draft ? "" : `${findBoxHTML()}<div id="fd-def">${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}<div id="sg"></div></div><div class="sg-or">หรือเพิ่มเองด้านล่าง</div>`}
     <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
     <label class="flab">ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="เช่น 宽窄巷子">
+    <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Didi/Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="เช่น Kuanzhai Alley" autocapitalize="words" autocomplete="off">
     <label class="flab">ประเภท</label><select class="fld" id="f-t">${[["see", "เที่ยว"], ["eat", "กิน"], ["shop", "ช้อป"], ["cafe", "คาเฟ่"]].map(([k, l]) => `<option value="${k}" ${v.tag === k ? "selected" : ""}>${l}</option>`).join("")}</select>
     <label class="flab">โน้ต</label><input class="fld" id="f-d" value="${esc(v.desc)}" placeholder="เช่น เปิดถึง 22:00">
     <label class="flab">ตำแหน่ง (วางลิงก์ Amap/Google Maps หรือพิกัด หรือปักหมุดบนแผนที่)</label>
@@ -35,15 +36,15 @@ function placeForm(idx, draft) {
   if (!editing && !draft) { sgCity = null; sgTag = "all"; renderSg(); }   // เริ่มที่เมืองของทริปทุกครั้ง
   if (!editing && !draft) bindFindBox(
     x => {   // แตะผลค้นหา = เติมฟอร์มให้ตรวจก่อน
-      $("#f-n").value = x.name; $("#f-z").value = x.zh; $("#f-t").value = x.tag || "see"; $("#f-d").value = x.sub || ""; $("#f-ll").value = fmtLL(x.ll);
+      $("#f-n").value = x.name; $("#f-z").value = x.zh; $("#f-e").value = x.en || ""; $("#f-t").value = x.tag || "see"; $("#f-d").value = x.sub || ""; $("#f-ll").value = fmtLL(x.ll);
       const ok = $("#f-ok"); ok.scrollIntoView({ behavior: "smooth", block: "center" }); ok.classList.add("pulse"); setTimeout(() => ok.classList.remove("pulse"), 1500);
       toast("เติมข้อมูลแล้ว ตรวจแล้วกด \"เพิ่มเข้าแผน\"");
     },
-    x => { day.points.push({ tag: x.tag || "see", name: x.name, zh: x.zh, desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
+    x => { day.points.push({ tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
     on => { const d = $("#fd-def"); if (d) d.classList.toggle("hide", on); }
   );
   const nbBtn = $("#nb-open"); if (nbBtn) nbBtn.onclick = () => { const a = nearbyAnchor(); nearbyDialog(a.ll, a.label, day.points.length); };
-  const read = () => ({ name: $("#f-n").value.trim(), zh: $("#f-z").value.trim(), tag: $("#f-t").value, desc: $("#f-d").value.trim(), raw: $("#f-ll").value });
+  const read = () => ({ name: $("#f-n").value.trim(), zh: $("#f-z").value.trim(), en: $("#f-e").value.trim(), tag: $("#f-t").value, desc: $("#f-d").value.trim(), raw: $("#f-ll").value });
   $("#f-x").onclick = () => $("#dlg").close();
   const pickBtn = $("#f-pick");
   if (pickBtn) pickBtn.onclick = () => {
@@ -64,6 +65,7 @@ function placeForm(idx, draft) {
     const p = editing ? base : {};
     const moved = editing && (zh !== base.zh || (ll && base.ll && (Math.abs(ll[0] - base.ll[0]) > 1e-6 || Math.abs(ll[1] - base.ll[1]) > 1e-6)) || (!!ll !== !!base.ll));
     Object.assign(p, { name, zh, tag: f.tag, desc: f.desc });
+    if (f.en) p.en = f.en; else delete p.en;
     if (ll) p.ll = ll; else delete p.ll;
     if (moved) delete p.link;
     if (!editing) day.points.push(p);
@@ -83,7 +85,7 @@ function renderSg() {
   const tags = ["all"].concat(Object.keys(TAG).filter(k => list.some(s => s.tag === k)));
   const rows = list.map((s, i) => ({ s, i })).filter(x => sgTag === "all" || x.s.tag === sgTag).map(({ s, i }) => {
     const w = where(s.zh);
-    return `<div class="sg-row"><span class="sg-i">${TAGI[s.tag] || "📍"}</span><div class="sg-b"><b>${esc(s.name)}</b><span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}</div>`;
+    return `<div class="sg-row"><span class="sg-i">${TAGI[s.tag] || "📍"}</span><div class="sg-b"><b>${esc(s.name)}</b>${s.en ? `<span class="sg-en">${esc(s.en)}</span>` : ""}<span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}</div>`;
   }).join("");
   box.innerHTML = `<div class="sg-h"><span>⭐ ที่เที่ยวฮิต</span><select class="sg-city" id="sg-city">${Object.keys(SUGGEST).map(k => `<option value="${k}" ${k === sgCity ? "selected" : ""}>${CITIES[k].th}</option>`).join("")}</select></div>
     <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
@@ -95,7 +97,7 @@ function renderSg() {
     if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; return renderSg(); }
     if (t.dataset.sg !== undefined) {
       const s = SUGGEST[sgCity][+t.dataset.sg];
-      day.points.push({ tag: s.tag, name: s.name, zh: s.zh, desc: s.desc, ll: suggestLL(s) });
+      day.points.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll: suggestLL(s) });
       save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + s.name + " แล้ว");
     }
   };
