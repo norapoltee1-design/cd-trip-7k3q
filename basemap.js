@@ -81,6 +81,7 @@ const BM = (() => {
         m.on("load", () => { o.loaded = true; init && init(o); o.onLoad.forEach(f => f(o)); o.onLoad = []; });
       }).catch(() => { o.failed = true; });
     }
+    o.el.style.height = (opts && opts.height || 420) + "px";
     placeholder.replaceWith(o.el);
     if (o.map) setTimeout(() => o.map.resize(), 0);
     return true;
