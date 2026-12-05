@@ -22,6 +22,7 @@ function placeForm(idx, draft) {
   const v = Object.assign({ name: base.name || "", zh: base.zh || "", tag: base.tag || "see", desc: base.desc || "", ll: base.ll || null }, draft || {});
   const canPick = BM.ok() && !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
   dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขสถานที่" : "เพิ่มสถานที่"} · DAY ${esc(day.no)}</h3>
+    ${editing || draft ? "" : `<div id="sg"></div><div class="sg-or">หรือเพิ่มเองด้านล่าง</div>`}
     <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
     <label class="flab">ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="เช่น 宽窄巷子">
     <label class="flab">ประเภท</label><select class="fld" id="f-t">${[["see", "เที่ยว"], ["eat", "กิน"], ["shop", "ช้อป"], ["cafe", "คาเฟ่"]].map(([k, l]) => `<option value="${k}" ${v.tag === k ? "selected" : ""}>${l}</option>`).join("")}</select>
@@ -31,6 +32,7 @@ function placeForm(idx, draft) {
     <div class="acts" style="margin-bottom:6px">${canPick ? `<button class="btn sm" id="f-pick">📍 ปักหมุดบนแผนที่</button>` : `<span class="mut">วันนี้ไม่มีแผนที่ถนนให้ปักหมุด ใช้การวางลิงก์/พิกัดแทน</span>`}</div>
     <p class="mut" style="margin:0 0 10px;font-size:12px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อจีน</p>
     <div class="acts"><button class="btn primary" id="f-ok" style="--c:var(--accent)">${editing ? "บันทึก" : "เพิ่มเข้าแผน"}</button><button class="btn" id="f-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="f-del" style="color:#B8261D">ลบสถานที่นี้</button>` : ""}</div>`);
+  if (!editing && !draft) { sgCity = null; sgTag = "all"; renderSg(); }   // เริ่มที่เมืองของทริปทุกครั้ง
   const read = () => ({ name: $("#f-n").value.trim(), zh: $("#f-z").value.trim(), tag: $("#f-t").value, desc: $("#f-d").value.trim(), raw: $("#f-ll").value });
   $("#f-x").onclick = () => $("#dlg").close();
   const pickBtn = $("#f-pick");
@@ -60,4 +62,32 @@ function placeForm(idx, draft) {
   };
 }
 const addPlaceDialog = () => placeForm(null);
+
+/* ===== ที่เที่ยวฮิตแนะนำ (อยู่บนสุดของหน้าต่างเพิ่มสถานที่) ===== */
+let sgCity = null, sgTag = "all";
+function renderSg() {
+  const box = document.getElementById("sg"); if (!box) return;
+  if (!sgCity || !SUGGEST[sgCity]) sgCity = SUGGEST[tripCity()] ? tripCity() : "chengdu";
+  const day = S.days[cur], list = SUGGEST[sgCity];
+  const where = zh => { if (day.points.some(p => p.zh === zh)) return "today"; const d = S.days.find(x => x.points.some(p => p.zh === zh)); return d ? "DAY " + d.no : ""; };
+  const tags = ["all"].concat(Object.keys(TAG).filter(k => list.some(s => s.tag === k)));
+  const rows = list.map((s, i) => ({ s, i })).filter(x => sgTag === "all" || x.s.tag === sgTag).map(({ s, i }) => {
+    const w = where(s.zh);
+    return `<div class="sg-row"><span class="sg-i">${TAGI[s.tag] || "📍"}</span><div class="sg-b"><b>${esc(s.name)}</b><span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}</div>`;
+  }).join("");
+  box.innerHTML = `<div class="sg-h"><span>⭐ ที่เที่ยวฮิต</span><select class="sg-city" id="sg-city">${Object.keys(SUGGEST).map(k => `<option value="${k}" ${k === sgCity ? "selected" : ""}>${CITIES[k].th}</option>`).join("")}</select></div>
+    <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
+    <div class="sg-list">${rows}</div>`;
+  $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; renderSg(); };
+  box.onclick = e => {
+    const t = e.target.closest("button"); if (!t) return;
+    e.stopPropagation();
+    if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; return renderSg(); }
+    if (t.dataset.sg !== undefined) {
+      const s = SUGGEST[sgCity][+t.dataset.sg];
+      day.points.push({ tag: s.tag, name: s.name, zh: s.zh, desc: s.desc, ll: suggestLL(s) });
+      save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + s.name + " แล้ว");
+    }
+  };
+}
 function cancelPick() { pickCb = null; $("#pickbar").classList.add("hide"); }

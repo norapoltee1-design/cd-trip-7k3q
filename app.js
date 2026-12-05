@@ -270,7 +270,7 @@ function renderDays() {
   const city = tripCity(), ci = CITIES[city];
   const inCity = !!ci && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
   const useGL = BM.ok() && !day.flightMap && inCity;
-  if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้ กดปุ่ม <b>+ เพิ่มสถานที่</b> เพื่อเริ่มใส่ ${ci ? "แล้วเลือก \"ปักหมุดบนแผนที่\" ได้" : "แล้ววางลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
+  if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
   const mapNote = useGL ? "" : !seq.length ? "" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
   const stopsAll = day.points.length, doneN = day.points.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
@@ -449,7 +449,7 @@ document.addEventListener("click", e => {
   if (t.dataset.step !== undefined) return flyToStep(+t.dataset.step);
   if (t.dataset.addday !== undefined) return;   // จัดการใน trips.js
   if (t.dataset.jump) { const el = document.getElementById("stop-" + t.dataset.jump); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); } return; }
-  if (t.id === "fab-add") return placeForm(null);
+  if (t.id === "fab-add" || t.dataset.addplace !== undefined) return placeForm(null);
   if (t.id === "pick-x") return cancelPick();
   if (t.dataset.edit !== undefined) return placeForm(+t.dataset.edit);
   if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) M().planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
