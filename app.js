@@ -195,13 +195,16 @@ function renderDays() {
   });
   let extras = "";
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
+  const inCity = seq.every(p => !p.ll || (p.ll[0] > 103.81 && p.ll[0] < 104.29 && p.ll[1] > 30.51 && p.ll[1] < 30.84));
+  const useGL = BM.ok() && !day.flightMap && inCity;
   const note = S.notes[day.id] || "";
   const stopsAll = day.points.length, doneN = day.points.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
     <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)} · ${esc(day.sum)}</p>${prog}</div>
-    <div class="mapbox">${drawMap(day, seq)}</div>
+    <div class="mapbox" style="${useGL ? "padding:0 10px" : ""}">${useGL ? `<div id="daymap-ph"></div>${offlineBarHTML()}` : drawMap(day, seq)}</div>
+    ${useGL ? "" : `<p class="mut" style="margin:6px 16px 0;font-size:12px">ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง</p>`}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
@@ -212,6 +215,7 @@ function renderDays() {
     <div class="section-title">โน้ตของวันนี้</div>
     <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;
   const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
+  if (useGL) { BM.attach("day", document.getElementById("daymap-ph"), { height: 340 }, dayMapInit); dayMapUpdate(); refreshOfflineBars(); }
 }
 
 function dayMapInit(o) {
@@ -236,24 +240,6 @@ function dayMapUpdate() {
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
     m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, maxZoom: 15.5, duration: 0 });
   });
-}
-function renderMap() {
-  const day = S.days[cur], seq = sequence(day);
-  const rows = [];
-  for (let i = 1; i < seq.length; i++) {
-    const a = seq[i - 1], b = seq[i];
-    if (!a.ll || !b.ll || b.leg === "flight") continue;
-    const d = km(a.ll, b.ll); if (d < .03) continue;
-    rows.push(`<tr><td>${esc(a.no || (a.kind === "hotel" ? "H" : a.code || ""))} → ${esc(b.no || (b.kind === "hotel" ? "H" : b.code || ""))}</td><td>${esc(String(b.name).split(" · ")[0])}</td><td>${esc(b.legText || fmtKm(d))}</td></tr>`);
-  }
-  const inCity = seq.every(p => !p.ll || (p.ll[0] > 103.81 && p.ll[0] < 104.29 && p.ll[1] > 30.51 && p.ll[1] < 30.84));
-  const useGL = BM.ok() && !day.flightMap && inCity;
-  const afterMap = () => { if (useGL) { BM.attach("day", document.getElementById("daymap-ph"), { height: 420 }, dayMapInit); dayMapUpdate(); refreshOfflineBars(); } };
-  $("#v-map").innerHTML = `<div class="card"><div class="day-head" style="--c:${day.c}"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2></div><div class="mapbox" style="${useGL ? "padding:0 10px" : ""}">${useGL ? `<div id="daymap-ph"></div>${offlineBarHTML()}` : drawMap(day, seq)}</div>
-    <div class="panel"><p style="margin:0 0 8px;color:var(--muted);font-size:13px">${useGL ? "แผนที่ถนนจริง แตะหมายเลขเพื่อไปที่การ์ดสถานที่ ข้อมูลถนน © OpenStreetMap contributors (ไม่มีชื่อถนนบนแผนที่) เส้นสีคือลำดับการไปแบบเส้นตรง ไม่ใช่เส้นทางขับ" : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง ใช้ดูลำดับและระยะคร่าวๆ เท่านั้น"} กดปุ่มในแท็บ "วัน" เพื่อนำทางจริง</p>
-    <table class="tbl">${rows.join("") || "<tr><td>ไม่มีข้อมูลเส้นทางภาคพื้น</td></tr>"}</table></div></div>
-    <div class="section-title">ทั้งทริป</div><ul class="list">${S.days.map((d, i) => `<li class="stop" style="--c:${d.c}"><span class="badge">${esc(d.no)}</span><div class="body"><div class="name">${esc(d.title)}</div><div class="cn">${esc(d.date)}</div><div class="acts"><button class="btn sm" data-go="${i}">ดูวันนี้</button></div></div></li>`).join("")}</ul>`;
-  afterMap();
 }
 
 
@@ -362,7 +348,7 @@ function addPlaceDialog() {
   };
 }
 
-function renderAll() { renderHero(); renderChips(); renderDays(); renderMap(); renderMetro(); renderLang(); renderNotes(); }
+function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); }
 function show(v) {
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
@@ -386,16 +372,16 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button,a"); if (!t) return;
   if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) MT.planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
   if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
-  if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); renderMap(); return; }
+  if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); return; }
   if (t.classList.contains("tab")) return show(t.dataset.v);
   if (t.dataset.copy) return copy(t.dataset.copy);
   if (t.dataset.show) { const h = [HOTEL_CD, HOTEL_BPG][+t.dataset.show]; return showPhrase({ zh: h.zh, py: "", th: "ที่พักของฉัน · กรุณาพาไปที่นี่" }); }
   if (t.dataset.ask) return showPhrase(fillPhrase(PHRASES[0].items[0], t.dataset.ask));
   if (t.dataset.pg) return showPhrase(fillPhrase(PHRASES[+t.dataset.pg].items[+t.dataset.pi], langPlace));
-  if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); renderMap(); show("days"); return; }
-  if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); renderMap(); return; }
-  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; if (confirm("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?")) { a.splice(i, 1); save(); renderDays(); renderMap(); } return; }
-  if (t.dataset.addx) { const x = S.days[cur].extra.splice(+t.dataset.addx, 1)[0]; delete x.kind; S.days[cur].points.push(x); save(); renderDays(); renderMap(); toast("เพิ่มเข้าแผนแล้ว"); return; }
+  if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
+  if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
+  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; if (confirm("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?")) { a.splice(i, 1); save(); renderDays(); } return; }
+  if (t.dataset.addx) { const x = S.days[cur].extra.splice(+t.dataset.addx, 1)[0]; delete x.kind; S.days[cur].points.push(x); save(); renderDays(); toast("เพิ่มเข้าแผนแล้ว"); return; }
   if (t.dataset.ex) { S.expenses.splice(+t.dataset.ex, 1); save(); renderNotes(); return; }
   if (t.id === "b-edit") { editing = !editing; renderDays(); return; }
   if (t.id === "b-add") return addPlaceDialog();
