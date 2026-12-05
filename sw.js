@@ -1,7 +1,8 @@
-const CACHE = "cd-trip-v13";
+const CACHE = "cd-trip-v14";
 const FILES = ["./","index.html","style.css","data.js","trips.js","geo.js","metro-data.js","basemap.js","metro-ui.js","phrases.js","placeform.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" = ข้ามแคช HTTP ของเบราว์เซอร์ ป้องกันการเก็บไฟล์รุ่นเก่าไว้ใต้ชื่อแคชใหม่
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   // เก็บแคชแผนที่ออฟไลน์ (cd-map-*) ไว้เสมอ ลบเฉพาะแคชแอปรุ่นเก่า

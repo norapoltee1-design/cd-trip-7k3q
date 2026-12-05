@@ -45,6 +45,9 @@ if (!ALL || !Array.isArray(ALL.trips) || !ALL.trips.length) {
   ALL = { active: "t1", trips: [{ id: "t1", name: "เฉิงตู ทริปปีใหม่", start: "2026-12-31", seed: true, data }] };
 }
 const activeTrip = () => ALL.trips.find(t => t.id === ALL.active) || ALL.trips[0];
+const cityOf = t => t.city || (t.seed ? "chengdu" : "other");
+const tripCity = () => cityOf(activeTrip());
+const CITY_LABEL = { chengdu: "เฉิงตู (มีแผนที่ถนนและรถไฟฟ้า)", other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" };
 let S = normalize(activeTrip().data);
 let storageOK = true;
 function save() { try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } }
@@ -70,7 +73,7 @@ function renderTrips() {
     const di = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - parseISO(t.start)) / 86400000);
     const st = di < 0 ? `อีก ${-di} วันออกเดินทาง` : di < t.data.days.length ? `กำลังเดินทาง · DAY ${di + 1}` : "จบแล้ว";
     return `<div class="card tripcard ${on ? "on" : ""}"><div class="panel"><div class="top-row"><span class="name" style="font-size:18px">${esc(t.name)}</span>${on ? `<span class="tag see">เปิดอยู่</span>` : ""}</div>
-      <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)}</div>
+      <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${cityOf(t) === "chengdu" ? "เฉิงตู" : "เมืองอื่น"}</div>
       <div class="acts" style="margin-top:10px"><button class="btn primary" data-t="open" data-id="${t.id}" style="--c:var(--accent)">เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button><button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button></div></div></div>`;
   }).join("");
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${cards}
@@ -81,7 +84,9 @@ function openTrip(id) {
   ALL.active = id; save(); setActiveData(activeTrip().data);
   cur = 0; { const di = tripDayIndex(); if (di >= 0 && di < S.days.length) cur = di; }
   editing = false; langPlace = "";
-  renderAll(); show("days");
+  show("days");   // เปลี่ยนหน้าก่อน เผื่อส่วนใดส่วนหนึ่ง render ผิดพลาด ผู้ใช้จะยังเห็นทริปที่เปิด
+  try { renderAll(); } catch (err) { console.warn("render", err); toast("แสดงผลบางส่วนไม่ได้ ลองเปิดทริปใหม่อีกครั้ง"); }
+  window.scrollTo(0, 0);
 }
 function tripForm(id) {
   const t = id ? ALL.trips.find(x => x.id === id) : null;
@@ -90,6 +95,7 @@ function tripForm(id) {
     <label class="flab">ชื่อทริป</label><input class="fld" id="t-n" value="${esc(t ? t.name : "")}" placeholder="เช่น ปักกิ่ง 5 วัน">
     <label class="flab">วันเริ่มเดินทาง</label><input class="fld" id="t-s" type="date" value="${esc(t ? t.start : today)}">
     ${t ? "" : `<label class="flab">จำนวนวัน</label><input class="fld" id="t-d" type="number" inputmode="numeric" min="1" max="30" value="5">`}
+    <label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${(t ? cityOf(t) : "chengdu") === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>
     <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:#B8261D">ลบทริปนี้</button>` : ""}</div>`);
   $("#t-x").onclick = () => $("#dlg").close();
   if (t) $("#t-del").onclick = () => {
@@ -100,22 +106,22 @@ function tripForm(id) {
     save(); $("#dlg").close(); renderAll(); renderTrips(); toast("ลบทริปแล้ว");
   };
   $("#t-ok").onclick = () => {
-    const name = $("#t-n").value.trim(), start = $("#t-s").value;
+    const name = $("#t-n").value.trim(), start = $("#t-s").value, city = $("#t-c").value;
     if (!name) return toast("ใส่ชื่อทริป");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return toast("เลือกวันเริ่มเดินทาง");
     if (t) {
-      t.name = name; t.start = start;
+      t.name = name; t.start = start; t.city = city;
       t.data.days.forEach((d, i) => Object.assign(d, dayLabels(start, i)));
       save(); $("#dlg").close(); renderAll(); renderTrips(); return;
     }
     const n = Math.max(1, Math.min(30, parseInt($("#t-d").value, 10) || 1));
-    const nt = { id: uid("t"), name, start, data: blankData(start, n) };
+    const nt = { id: uid("t"), name, start, city, data: blankData(start, n) };
     ALL.trips.push(nt); save(); $("#dlg").close(); openTrip(nt.id); toast("สร้างทริปแล้ว กด \"+ เพิ่มสถานที่\" เพื่อเริ่มใส่ข้อมูล");
   };
 }
 function dupTrip(id) {
   const t = ALL.trips.find(x => x.id === id); if (!t) return;
-  ALL.trips.push({ id: uid("t"), name: t.name + " (สำเนา)", start: t.start, data: clone(t.data) });
+  ALL.trips.push({ id: uid("t"), name: t.name + " (สำเนา)", start: t.start, city: cityOf(t), data: clone(t.data) });
   save(); renderTrips(); toast("ทำสำเนาแล้ว");
 }
 

@@ -185,7 +185,10 @@ function renderDays() {
   let extras = "";
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const inCity = seq.every(p => !p.ll || (p.ll[0] > 103.81 && p.ll[0] < 104.29 && p.ll[1] > 30.51 && p.ll[1] < 30.84));
-  const useGL = BM.ok() && !day.flightMap && inCity;
+  const isCD = tripCity() === "chengdu";
+  const useGL = BM.ok() && !day.flightMap && isCD && inCity;
+  if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้ กดปุ่ม <b>+ เพิ่มสถานที่</b> เพื่อเริ่มใส่ ${isCD ? "แล้วเลือก \"ปักหมุดบนแผนที่\" ได้" : "แล้ววางลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
+  const mapNote = useGL ? "" : !seq.length ? "" : !isCD ? "ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้าตอนนี้มีเฉพาะเฉิงตู) ไม่ใช่ถนนจริง" : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "";
   const stopsAll = day.points.length, doneN = day.points.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
@@ -193,7 +196,7 @@ function renderDays() {
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
     <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)} · ${esc(day.sum)}</p>${prog}</div>
     <div class="mapbox" style="${useGL ? "padding:0 10px" : ""}">${useGL ? `<div id="daymap-ph"></div>${offlineBarHTML()}` : drawMap(day, seq)}</div>
-    ${useGL ? "" : `<p class="mut" style="margin:6px 16px 0;font-size:12px">ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง</p>`}
+    ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
@@ -216,7 +219,7 @@ function dayMapInit(o) {
   m.addLayer({ id: "dl-line", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5 } });
 }
 function dayMapUpdate() {
-  BM.whenReady("day", o => {
+  BM.whenReady("day", o => { try {
     const m = o.map, day = S.days[cur], seq = sequence(day).filter(p => p.ll);
     o.markers.forEach(x => x.remove()); o.markers = [];
     const add = (p, cls, txt, extra) => {
@@ -227,10 +230,11 @@ function dayMapUpdate() {
     (day.extra || []).filter(p => p.ll).forEach(p => add(p, "xtra", "+"));
     seq.forEach(p => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : ""));
     const coords = seq.map(p => GEO.gcj2wgs(p.ll));
-    m.getSource("dl").setData({ type: "Feature", properties: { c: day.c }, geometry: { type: "LineString", coordinates: coords } });
+    m.getSource("dl").setData(coords.length > 1 ? { type: "Feature", properties: { c: day.c }, geometry: { type: "LineString", coordinates: coords } } : { type: "FeatureCollection", features: [] });
+    if (!coords.length) { m.jumpTo({ center: [104.06, 30.66], zoom: 11.6 }); return; }   // วันว่าง: แสดงใจกลางเฉิงตู
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
     m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, maxZoom: 15.5, duration: 0 });
-  });
+  } catch (err) { console.warn("day map", err); } });
 }
 
 
@@ -372,4 +376,16 @@ document.addEventListener("click", e => {
 
 { const di = tripDayIndex(); if (di >= 0 && di < S.days.length) cur = di; }
 renderAll(); show("days");
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  // มีเวอร์ชันใหม่ติดตั้งเสร็จ: บอกผู้ใช้ให้แตะโหลดใหม่ (แทนการต้องเปิดแอป 2 ครั้ง)
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadSW || document.getElementById("updbar")) return;
+    const b = document.createElement("div"); b.id = "updbar"; b.className = "pickbar";
+    b.innerHTML = `<span>มีเวอร์ชันใหม่ของแอปแล้ว</span><button onclick="location.reload()">โหลดใหม่</button>`;
+    document.body.appendChild(b);
+  });
+}
+// ขอให้เบราว์เซอร์เก็บข้อมูลถาวร (ลดโอกาสถูกล้างเมื่อพื้นที่เครื่องเหลือน้อย)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
