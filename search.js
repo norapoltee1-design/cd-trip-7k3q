@@ -30,11 +30,42 @@ const FIND_WORDS = [
   { re: /จุดชมวิว|ชมวิว|viewpoint/i, th: "จุดชมวิว", zh: ["观景"], kinds: ["viewpoint"], tag: "see" },
   { re: /สวนสัตว์|แพนด้า|zoo|panda/i, th: "สวนสัตว์", zh: ["动物园", "熊猫"], kinds: ["zoo"], tag: "see" },
   { re: /ถนนคนเดิน|walking street/i, th: "ถนนคนเดิน", zh: ["步行街"], kinds: ["street"], tag: "shop" },
-  { re: /ห้าง|ช้อปปิ้ง|mall/i, th: "ห้าง", zh: ["商场", "百货", "购物中心"], kinds: ["mall"], tag: "shop" },
+  { re: /เอาต์เล็ต|เอาท์เล็ท|เอ้าท์เล็ท|outlet/i, th: "เอาต์เล็ต", zh: ["奥特莱斯", "奥莱"], kinds: [], tag: "shop" },
+  { re: /ห้าง|ช้อปปิ้ง|mall|shopping/i, th: "ห้าง", zh: ["商场", "百货", "购物中心"], kinds: ["mall"], tag: "shop" },
+  { re: /โรงน้ำชา|ร้านน้ำชา|tea ?house/i, th: "โรงน้ำชา", zh: ["茶馆", "茶楼", "茶社"], cu: ["tea"], tag: "cafe" },
   { re: /ตลาด|market/i, th: "ตลาด", zh: ["市场", "集市"], kinds: ["market"], tag: "shop" },
   { re: /สวนสาธารณะ|สวน|park/i, th: "สวน", zh: ["公园"], kinds: ["park"], tag: "see" }
 ];
 const FOOD_TYPE = { r: "ร้านอาหาร", c: "คาเฟ่", f: "ฟาสต์ฟู้ด" };
+/* ประเภทอาหารจาก OSM (cuisine) -> ไทย */
+const CUISINE_TH = { hot_pot: "หม้อไฟ", hotpot: "หม้อไฟ", sichuan: "อาหารเสฉวน", szechuan: "อาหารเสฉวน", chinese: "อาหารจีน", cantonese: "อาหารกวางตุ้ง", noodle: "เส้น/บะหมี่", ramen: "ราเมง",
+  coffee_shop: "กาแฟ", coffee: "กาแฟ", bubble_tea: "ชานม", tea: "ชา", burger: "เบอร์เกอร์", pizza: "พิซซ่า", japanese: "อาหารญี่ปุ่น", sushi: "ซูชิ", korean: "อาหารเกาหลี",
+  barbecue: "ปิ้งย่าง", bbq: "ปิ้งย่าง", dumpling: "เกี๊ยว", dim_sum: "ติ่มซำ", dessert: "ของหวาน", cake: "เค้ก", bakery: "เบเกอรี่", ice_cream: "ไอศกรีม", chicken: "ไก่ทอด",
+  western: "อาหารฝรั่ง", italian: "อาหารอิตาเลียน", french: "อาหารฝรั่งเศส", american: "อาหารอเมริกัน", thai: "อาหารไทย", vietnamese: "อาหารเวียดนาม", indian: "อาหารอินเดีย",
+  halal: "ฮาลาล", muslim: "ฮาลาล", vegetarian: "มังสวิรัติ", vegan: "วีแกน", regional: "อาหารท้องถิ่น", sandwich: "แซนด์วิช", seafood: "อาหารทะเล", steak_house: "สเต๊ก", congee: "ข้าวต้ม", duck: "เป็ด", peking_duck: "เป็ดปักกิ่ง" };
+const cuisineTh = cu => [...new Set(String(cu || "").split(/[;,]/).map(c => CUISINE_TH[c.trim().toLowerCase()]).filter(Boolean))].slice(0, 2).join(", ");
+/* ประเภทสถานที่จาก OSM (ผลค้นออนไลน์) -> [ไอคอน, ไทย, หมวด] */
+function osmTypeTh(k, v) {
+  const M = {
+    amenity: { restaurant: ["🍜", "ร้านอาหาร", "eat"], cafe: ["☕", "คาเฟ่", "cafe"], fast_food: ["🍔", "ฟาสต์ฟู้ด", "eat"], bar: ["🍺", "บาร์", "eat"], pub: ["🍺", "ผับ", "eat"], food_court: ["🍜", "ศูนย์อาหาร", "eat"],
+      marketplace: ["🧺", "ตลาด", "shop"], place_of_worship: ["🛕", "ศาสนสถาน", "see"], hospital: ["🏥", "โรงพยาบาล", "see"], pharmacy: ["💊", "ร้านขายยา", "shop"], bank: ["🏦", "ธนาคาร", "see"], bus_station: ["🚌", "สถานีรถบัส", "see"], theatre: ["🎭", "โรงละคร", "see"], university: ["🎓", "มหาวิทยาลัย", "see"] },
+    shop: { mall: ["🛍️", "ห้าง/ศูนย์การค้า", "shop"], department_store: ["🛍️", "ห้างสรรพสินค้า", "shop"], supermarket: ["🛒", "ซูเปอร์มาร์เก็ต", "shop"], convenience: ["🏪", "ร้านสะดวกซื้อ", "shop"], clothes: ["👕", "ร้านเสื้อผ้า", "shop"], shoes: ["👟", "ร้านรองเท้า", "shop"], books: ["📚", "ร้านหนังสือ", "shop"], bakery: ["🥐", "เบเกอรี่", "cafe"], tea: ["🍵", "ร้านชา", "cafe"] },
+    tourism: { attraction: ["📍", "ที่เที่ยว", "see"], museum: ["🏛️", "พิพิธภัณฑ์", "see"], gallery: ["🖼️", "แกลเลอรี", "see"], viewpoint: ["🌄", "จุดชมวิว", "see"], zoo: ["🐼", "สวนสัตว์", "see"], theme_park: ["🎢", "สวนสนุก", "see"], hotel: ["🏨", "โรงแรม", "see"], hostel: ["🏨", "โฮสเทล", "see"] },
+    leisure: { park: ["🌳", "สวน", "see"], garden: ["🌳", "สวน", "see"], stadium: ["🏟️", "สนามกีฬา", "see"] },
+    railway: { station: ["🚉", "สถานีรถไฟ/รถไฟฟ้า", "see"], halt: ["🚉", "สถานี", "see"], subway_entrance: ["🚇", "ทางเข้ารถไฟฟ้า", "see"] },
+    aeroway: { aerodrome: ["✈️", "สนามบิน", "see"], terminal: ["✈️", "อาคารผู้โดยสาร", "see"] },
+    historic: {}, landuse: { retail: ["🛍️", "ย่านช้อปปิ้ง", "shop"], commercial: ["🏢", "ย่านการค้า", "shop"] },
+    place: { city: ["🏙️", "เมือง", "see"], town: ["🏘️", "เมือง", "see"], district: ["🏘️", "เขต", "see"], suburb: ["🏘️", "ย่าน", "see"], village: ["🏡", "หมู่บ้าน", "see"], neighbourhood: ["🏘️", "ย่าน", "see"] },
+    highway: {}, building: {}
+  };
+  const g = M[k] || {};
+  if (g[v]) return g[v];
+  if (k === "shop") return ["🛍️", "ร้านค้า", "shop"];
+  if (k === "historic") return ["🏯", "โบราณสถาน", "see"];
+  if (k === "highway") return ["🛣️", "ถนน", "see"];
+  if (k === "building") return ["🏢", "อาคาร", "see"];
+  return ["📍", "สถานที่", "see"];
+}
 const normName = s => String(s || "").toLowerCase().replace(/[\s'’·\-_.()（）]/g, "");
 
 const FOOD = {};
@@ -67,13 +98,13 @@ async function findPlaces(q, anchor) {
   Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en);
     if (nameHit || (word && (hitZh(s.zh) || (word.tag === s.tag && !word.zh.length && !word.kinds))))
-      add({ star: true, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+      add({ star: true, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc, type: "⭐ ที่เที่ยวแนะนำ · " + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
       const hit = word ? (word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe" : byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]);
-      if (hit) add({ name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
+      if (hit) add({ name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
@@ -83,7 +114,8 @@ async function findPlaces(q, anchor) {
         : byName(zh) || byName(r[3]) || byName(r[6]);
       if (!hit) return;
       const t = r[4] === "c" ? "cafe" : "eat";
-      add({ name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: isFoodWord && word.th !== "ร้านอาหาร" ? word.th : FOOD_TYPE[r[4]], tag: t, icon: TAGI[t], ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
+      const ct = cuisineTh(cu), lab = FOOD_TYPE[r[4]] + (ct ? " · " + ct : isFoodWord && word.th !== "ร้านอาหาร" && !word.th.includes(FOOD_TYPE[r[4]]) ? " · " + word.th : "");
+      add({ name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: TAGI[t] + " " + lab, tag: t, icon: TAGI[t], ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
     });
   }
   // หาตามประเภท = ใกล้สุดก่อน | หาตามชื่อ = ที่เที่ยวแนะนำ > ที่เที่ยว > ร้าน (ร้านสาขา "xx店" มักมีชื่อย่านติดมา)
@@ -98,15 +130,17 @@ async function photonSearch(q, anchor) {
   if (navigator.onLine === false) return [];
   try { photonCtl && photonCtl.abort(); } catch (e) { }
   photonCtl = new AbortController();
-  const w = GEO.gcj2wgs(anchor.ll);
+  const w = GEO.gcj2wgs(anchor.ll), f4 = n => n.toFixed(4);
+  const bbox = [w[0] - 1.2, w[1] - .9, w[0] + 1.2, w[1] + .9].map(f4).join(",");   // เฉพาะรอบเมือง (~100 กม.) ไม่เอาที่อื่นในโลก
   try {
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${w[1].toFixed(4)}&lon=${w[0].toFixed(4)}&limit=8`, { signal: photonCtl.signal });
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${f4(w[1])}&lon=${f4(w[0])}&bbox=${bbox}&limit=8`, { signal: photonCtl.signal });
     if (!r.ok) return [];
     const j = await r.json();
     return (j.features || []).map(f => {
       const p = f.properties || {}, c = f.geometry && f.geometry.coordinates; if (!c || !p.name) return null;
-      const ll = GEO.wgs2gcj([c[0], c[1]]), where = [p.district, p.city, p.country].filter(Boolean).join(" · ");
-      return { web: true, name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: where, tag: "see", icon: "🌐", ll, d: km(anchor.ll, ll) };
+      const ll = GEO.wgs2gcj([c[0], c[1]]), where = [p.district, p.city].filter(Boolean).join(" · ");
+      const [ic, lab, tag] = osmTypeTh(p.osm_key, p.osm_value);
+      return { web: true, name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: km(anchor.ll, ll) };
     }).filter(Boolean).filter((x, i, a) => !a.slice(0, i).some(y => y.name === x.name && km(y.ll, x.ll) < .4));   // ชื่อซ้ำที่จุดเดียวกัน (สถานี/อาคาร/ชานชาลา)
   } catch (e) { return []; }
 }
@@ -127,7 +161,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
   if (!inp) return;
   let seq = 0, timer = null, last = { list: [] };
   const anchor = () => an[sel ? +sel.value : 0] || an[0];
-  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}<span class="sg-d">${esc(x.sub || "")}</span><span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""} · <a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">ดูหมุดใน Amap</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
+  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span><span class="fd-links"><a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a><a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
   const draw = (r, web, loadingWeb) => {
     const q = inp.value.trim(), a = anchor();
     if (!q) { res.innerHTML = ""; onToggle && onToggle(false); return; }
@@ -142,9 +176,10 @@ function bindFindBox(onPick, onAdd, onToggle) {
   const run = async () => {
     const my = ++seq, q = inp.value.trim(), a = anchor();
     const r = await findPlaces(q, a); if (my !== seq) return;
-    const wantWeb = q.length >= 2 && !r.word && navigator.onLine !== false;
+    // ค้นออนไลน์เสริม: ค้นตามชื่อเสมอ / ค้นตามประเภทเมื่อข้อมูลในเครื่องได้น้อย (ใช้คำจีน เช่น 奥特莱斯)
+    const wantWeb = q.length >= 2 && navigator.onLine !== false && (!r.word || r.list.length < 5);
     draw(r, [], wantWeb && r.list.length < 5);
-    if (wantWeb) { const web = await photonSearch(q, a); if (my !== seq) return; draw(r, web, false); }
+    if (wantWeb) { const web = await photonSearch(r.word && r.word.zh[0] ? r.word.zh[0] : q, a); if (my !== seq) return; draw(r, web, false); }
   };
   inp.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
   if (sel) sel.onchange = run;
