@@ -96,10 +96,63 @@ const MT = (() => {
     }
     return s + "</svg>";
   }
-  function redraw() {
+  function svgRedraw() {
     const box = document.getElementById("mtmap"); if (!box) return;
     const w = box.clientWidth || 360, h = 420;
     box.innerHTML = mapSVG(w, h);
+  }
+  const redraw = () => BM.ok() ? updateGL() : svgRedraw();
+
+  /* ----- แผนที่ถนนจริง (MapLibre) ----- */
+  let pendingFit = null, labelMarkers = [];
+  const emptyGJ = { type: "FeatureCollection", features: [] };
+  const linesGJ = () => ({ type: "FeatureCollection", features: lines.flatMap(L => (METRO.ways[L.id] || []).map(w => { const c = []; for (let i = 0; i < w.length; i += 2) c.push([w[i], w[i + 1]]); return { type: "Feature", properties: { id: L.id, c: L.c }, geometry: { type: "LineString", coordinates: c } }; })) });
+  const stationsGJ = () => ({ type: "FeatureCollection", features: st.map((s, i) => ({ type: "Feature", properties: { i, z: s.z, inter: s.l.length > 1, ls: "," + s.l.map(l => lines[l].id).join(",") + "," }, geometry: { type: "Point", coordinates: s.p } })) });
+  const tripGJ = () => ({ type: "FeatureCollection", features: S.days.flatMap(d => d.points.filter(p => p.ll).map(p => ({ type: "Feature", properties: { c: d.c }, geometry: { type: "Point", coordinates: GEO.gcj2wgs(p.ll) } }))) });
+  function initGL(o) {
+    const m = o.map, lay = { "line-cap": "round", "line-join": "round" };
+    m.addSource("ml", { type: "geojson", data: linesGJ() });
+    m.addLayer({ id: "ml-case", type: "line", source: "ml", layout: lay, paint: { "line-color": "#fff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3.5, 15, 8], "line-opacity": .9 } });
+    m.addLayer({ id: "ml-line", type: "line", source: "ml", layout: lay, paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 5], "line-opacity": .95 } });
+    m.addSource("mr", { type: "geojson", data: emptyGJ });
+    m.addLayer({ id: "mr-case", type: "line", source: "mr", layout: lay, paint: { "line-color": "#fff", "line-width": 11 } });
+    m.addLayer({ id: "mr-line", type: "line", source: "mr", layout: lay, paint: { "line-color": "#111", "line-width": 5 } });
+    m.addSource("ms", { type: "geojson", data: stationsGJ() });
+    m.addLayer({ id: "ms-c", type: "circle", source: "ms", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2.2, 14, 4.5, 16, 7], "circle-color": "#fff", "circle-stroke-color": "#222", "circle-stroke-width": ["case", ["get", "inter"], 2.2, 1.3] } });
+    m.addSource("mt", { type: "geojson", data: tripGJ() });
+    m.addLayer({ id: "mt-c", type: "circle", source: "mt", paint: { "circle-radius": 6, "circle-color": ["get", "c"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    m.on("click", "ms-c", e => { const i = +e.features[0].properties.i; pickStation(i); m.easeTo({ center: st[i].p, duration: 300 }); });
+    m.on("mouseenter", "ms-c", () => m.getCanvas().style.cursor = "pointer");
+    m.on("mouseleave", "ms-c", () => m.getCanvas().style.cursor = "");
+    m.on("moveend", refreshLabels);
+    updateGL();
+  }
+  function mk(html, cls, lngLat, o) { const el = document.createElement("div"); el.className = cls; el.innerHTML = html; const mm = new maplibregl.Marker({ element: el, anchor: "left", offset: [9, 0] }).setLngLat(lngLat).addTo(o.map); labelMarkers.push(mm); }
+  function refreshLabels() {
+    const o = BM.get("metro"); if (!o || !o.loaded) return;
+    labelMarkers.forEach(x => x.remove()); labelMarkers = [];
+    const m = o.map, z = m.getZoom(), b = m.getBounds(), want = new Set();
+    if (hiRoute) hiRoute.nodes.forEach(i => want.add(i));
+    if (sel != null) want.add(sel);
+    if (z >= 13.2) { let n = 0; for (let i = 0; i < st.length && n < 70; i++) { const p = st[i].p; if (b.contains(p) && (z >= 14.2 || st[i].l.length > 1)) { want.add(i); n++; } } }
+    want.forEach(i => mk(esc(st[i].z), "mlab" + (hiRoute && hiRoute.nodes.includes(i) ? " strong" : ""), st[i].p, o));
+    const hp = GEO.gcj2wgs(HOTEL_CD.ll);
+    if (showTrip) { const el = document.createElement("div"); el.className = "hotel-pin"; el.textContent = "H"; labelMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(hp).addTo(m)); }
+  }
+  function updateGL() {
+    const o = BM.get("metro"); if (!o || !o.loaded) return;
+    const m = o.map, id = hl != null ? lines[hl].id : null;
+    const sel2 = (a, b) => ["case", ["==", ["get", "id"], id], a, b];
+    m.setPaintProperty("ml-line", "line-opacity", id ? sel2(.95, .12) : hiRoute ? .4 : .95);
+    m.setPaintProperty("ml-case", "line-opacity", id ? sel2(.9, .08) : hiRoute ? .25 : .9);
+    m.setFilter("ms-c", id ? ["in", "," + id + ",", ["get", "ls"]] : null);
+    m.getSource("mr").setData(hiRoute ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: hiRoute.nodes.map(i => st[i].p) } } : emptyGJ);
+    m.setLayoutProperty("mt-c", "visibility", showTrip ? "visible" : "none");
+    if (pendingFit) {
+      const pts = pendingFit.map(i => st[i].p), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); pendingFit = null;
+      m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, maxZoom: 15, duration: 500 });
+    }
+    refreshLabels();
   }
   let raf = 0; const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
   function bindMap() {
@@ -127,8 +180,8 @@ const MT = (() => {
 
   /* ----- สถานะ UI ----- */
   let from = null, to = null, result = null, sel = null;
-  const stByText = t => { t = (t || "").trim().toLowerCase(); if (!t) return null; let i = st.findIndex(s => s.z === t || (s.e || "").toLowerCase() === t); if (i < 0) i = st.findIndex(s => s.z.includes(t) || (s.e || "").toLowerCase().includes(t)); return i < 0 ? null : i; };
-  function pickStation(i) { sel = i; renderSel(); }
+  const stByText = t => { t = (t || "").trim().toLowerCase(); if (!t) return null; let i = st.findIndex(s => s.z === t || (s.e || "").toLowerCase() === t); if (i < 0) i = st.findIndex(s => s.z.startsWith(t) || (s.e || "").toLowerCase().startsWith(t)); if (i < 0) i = st.findIndex(s => s.z.includes(t) || (s.e || "").toLowerCase().includes(t)); return i < 0 ? null : i; };
+  function pickStation(i) { sel = i; renderSel(); if (BM.ok()) refreshLabels(); }
   function renderSel() {
     const el = document.getElementById("mtsel"); if (!el) return;
     if (sel == null) { el.innerHTML = ""; return; }
@@ -150,7 +203,8 @@ const MT = (() => {
     result = from != null && to != null ? route(from, to) : null;
     hiRoute = result; hl = null;
     const el = document.getElementById("mtres"); if (el) el.innerHTML = resultHTML();
-    if (result) { // โฟกัสแผนที่ให้เห็นทั้งเส้นทาง
+    if (result) pendingFit = result.nodes;
+    if (result && !BM.ok()) { // โฟกัสแผนที่ SVG ให้เห็นทั้งเส้นทาง
       const pts = result.nodes.map(i => px(st[i].p)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       mv.cx = (Math.min(...xs) + Math.max(...xs)) / 2; mv.cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       mv.w = Math.max(30, Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * (360 / 420)) * 1.3);
@@ -168,12 +222,14 @@ const MT = (() => {
       <div class="acts"><button class="btn primary" id="mt-go" style="--c:var(--accent)">ค้นเส้นทาง</button><button class="btn" id="mt-sw">สลับ</button><button class="btn ghost" id="mt-hotel">จากที่พัก</button></div>
       <div id="mtres" style="margin-top:12px">${resultHTML()}</div></div></div>
     <div class="section-title">แผนที่รถไฟฟ้า (ลากเลื่อน บีบซูม แตะสถานี)</div>
-    <div class="card"><div class="panel" style="padding:10px"><div id="mtmap"></div>
+    <div class="card"><div class="panel" style="padding:10px">${BM.ok() ? `<div id="mtmap-ph"></div>${offlineBarHTML()}` : `<div id="mtmap"></div>`}
       <div class="linechips" id="mtchips"><button class="lc ${hl == null ? "on" : ""}" data-hl="">ทั้งหมด</button>${lines.map((L, i) => `<button class="lc ${hl === i ? "on" : ""}" data-hl="${i}" style="--lc:${L.c}">${esc(L.id)}</button>`).join("")}</div>
       <label class="chk" style="border:0;min-height:36px"><input type="checkbox" id="mt-trip" ${showTrip ? "checked" : ""}><span>แสดงสถานที่ในทริป (จุดสีตามวัน, H = ที่พัก)</span></label>
       <div id="mtsel"></div>
       <p class="mut" style="margin:6px 0 0;font-size:12px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
-    redraw(); bindMap(); renderSel();
+    if (BM.ok()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420 }, initGL); updateGL(); refreshOfflineBars(); }
+    else { svgRedraw(); bindMap(); }
+    renderSel();
     const getV = id => stByText(document.getElementById(id).value);
     document.getElementById("mt-go").onclick = () => { from = getV("mt-from"); to = getV("mt-to"); if (from == null || to == null) return toast("ไม่พบสถานีที่พิมพ์ ลองเลือกจากรายการ"); doSearch(); };
     document.getElementById("mt-sw").onclick = () => { const f = getV("mt-from"), t = getV("mt-to"); setFT(t, f); };

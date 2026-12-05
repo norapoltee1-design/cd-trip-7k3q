@@ -1,17 +1,19 @@
-const CACHE = "cd-trip-v8";
-const FILES = ["./","index.html","style.css","data.js","geo.js","metro-data.js","metro-ui.js","phrases.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png"];
+const CACHE = "cd-trip-v10";
+const FILES = ["./","index.html","style.css","data.js","geo.js","metro-data.js","basemap.js","metro-ui.js","phrases.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // เก็บแคชแผนที่ออฟไลน์ (cd-map-*) ไว้เสมอ ลบเฉพาะแคชแอปรุ่นเก่า
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !k.startsWith("cd-map-")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
-  const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.endsWith(".pmtiles")) return;   // ไฟล์แผนที่จัดการในหน้าเว็บเอง (Range request)
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
-      const net = fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
+      const net = fetch(req).then(r => { if (r.ok && r.status === 200) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
       return hit || net;
     })
   );

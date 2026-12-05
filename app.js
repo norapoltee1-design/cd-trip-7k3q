@@ -214,6 +214,29 @@ function renderDays() {
   const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
 }
 
+function dayMapInit(o) {
+  const m = o.map;
+  m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  m.addLayer({ id: "dl-case", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": .85 } });
+  m.addLayer({ id: "dl-line", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5 } });
+}
+function dayMapUpdate() {
+  BM.whenReady("day", o => {
+    const m = o.map, day = S.days[cur], seq = sequence(day).filter(p => p.ll);
+    o.markers.forEach(x => x.remove()); o.markers = [];
+    const add = (p, cls, txt, extra) => {
+      const el = document.createElement("div"); el.className = "mk nmk " + cls; el.textContent = txt; el.style.setProperty("--c", day.c);
+      if (extra) el.dataset.no = extra;
+      o.markers.push(new maplibregl.Marker({ element: el }).setLngLat(GEO.gcj2wgs(p.ll)).addTo(m));
+    };
+    (day.extra || []).filter(p => p.ll).forEach(p => add(p, "xtra", "+"));
+    seq.forEach(p => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : ""));
+    const coords = seq.map(p => GEO.gcj2wgs(p.ll));
+    m.getSource("dl").setData({ type: "Feature", properties: { c: day.c }, geometry: { type: "LineString", coordinates: coords } });
+    const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
+    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, maxZoom: 15.5, duration: 0 });
+  });
+}
 function renderMap() {
   const day = S.days[cur], seq = sequence(day);
   const rows = [];
@@ -223,10 +246,14 @@ function renderMap() {
     const d = km(a.ll, b.ll); if (d < .03) continue;
     rows.push(`<tr><td>${esc(a.no || (a.kind === "hotel" ? "H" : a.code || ""))} → ${esc(b.no || (b.kind === "hotel" ? "H" : b.code || ""))}</td><td>${esc(String(b.name).split(" · ")[0])}</td><td>${esc(b.legText || fmtKm(d))}</td></tr>`);
   }
-  $("#v-map").innerHTML = `<div class="card"><div class="day-head" style="--c:${day.c}"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2></div><div class="mapbox">${drawMap(day, seq)}</div>
-    <div class="panel"><p style="margin:0 0 8px;color:var(--muted);font-size:13px">ผังเส้นตรงแบบย่อ ไม่ใช่ถนนจริง ใช้ดูลำดับและระยะคร่าวๆ เท่านั้น กดปุ่มในแท็บ "วัน" เพื่อนำทางจริง</p>
+  const inCity = seq.every(p => !p.ll || (p.ll[0] > 103.81 && p.ll[0] < 104.29 && p.ll[1] > 30.51 && p.ll[1] < 30.84));
+  const useGL = BM.ok() && !day.flightMap && inCity;
+  const afterMap = () => { if (useGL) { BM.attach("day", document.getElementById("daymap-ph"), { height: 420 }, dayMapInit); dayMapUpdate(); refreshOfflineBars(); } };
+  $("#v-map").innerHTML = `<div class="card"><div class="day-head" style="--c:${day.c}"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2></div><div class="mapbox" style="${useGL ? "padding:0 10px" : ""}">${useGL ? `<div id="daymap-ph"></div>${offlineBarHTML()}` : drawMap(day, seq)}</div>
+    <div class="panel"><p style="margin:0 0 8px;color:var(--muted);font-size:13px">${useGL ? "แผนที่ถนนจริง แตะหมายเลขเพื่อไปที่การ์ดสถานที่ ข้อมูลถนน © OpenStreetMap contributors (ไม่มีชื่อถนนบนแผนที่) เส้นสีคือลำดับการไปแบบเส้นตรง ไม่ใช่เส้นทางขับ" : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง ใช้ดูลำดับและระยะคร่าวๆ เท่านั้น"} กดปุ่มในแท็บ "วัน" เพื่อนำทางจริง</p>
     <table class="tbl">${rows.join("") || "<tr><td>ไม่มีข้อมูลเส้นทางภาคพื้น</td></tr>"}</table></div></div>
     <div class="section-title">ทั้งทริป</div><ul class="list">${S.days.map((d, i) => `<li class="stop" style="--c:${d.c}"><span class="badge">${esc(d.no)}</span><div class="body"><div class="name">${esc(d.title)}</div><div class="cn">${esc(d.date)}</div><div class="acts"><button class="btn sm" data-go="${i}">ดูวันนี้</button></div></div></li>`).join("")}</ul>`;
+  afterMap();
 }
 
 
@@ -341,6 +368,7 @@ function show(v) {
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === v));
   $("#chips").classList.toggle("hide", v === "metro" || v === "notes" || v === "lang");
+  if (typeof BM !== "undefined") BM.resizeAll();
   window.scrollTo(0, 0);
 }
 
