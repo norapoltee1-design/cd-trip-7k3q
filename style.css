@@ -113,6 +113,11 @@ input.fld,select.fld{width:100%;min-height:44px;border:1.5px solid var(--line);b
 dialog{border:0;border-radius:22px;padding:18px;max-width:92vw;width:420px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .hide{display:none!important}
+.flab{display:block;font-size:12px;color:var(--muted);margin:2px 2px 4px}
+.fab{position:fixed;right:16px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);z-index:40;min-height:50px;padding:0 20px;border:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:800;font-size:15px;box-shadow:0 8px 22px rgba(184,38,29,.45)}
+.fab:active{transform:scale(.96)}
+.pickbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;background:var(--fg);color:var(--bg);font-weight:700;box-shadow:var(--shadow)}
+.pickbar button{min-height:40px;padding:0 14px;border:0;border-radius:12px;background:var(--bg);color:var(--fg);font-weight:700}
 .bmap{border-radius:16px;overflow:hidden;width:100%}
 .bmap .maplibregl-ctrl-attrib{font-size:10px}
 .mlab{font-size:12px;font-weight:600;color:var(--fg);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg);pointer-events:none;white-space:nowrap}

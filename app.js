@@ -152,6 +152,7 @@ function stopHTML(p, prev, i, total, isExtra) {
     if (k !== "air") more += `<button class="chipbtn" data-ask="${esc(p.zh)}">💬 ถามทาง</button>`;
   }
   more += planBtn;
+  if (k === "stop" && !isExtra) more = `<button class="chipbtn" data-edit="${i}">✏️ แก้ไข</button>` + more;
   if (prev && prev.ll && p.ll && prev.kind !== "air" && k !== "air") {
     const d = km(prev.ll, p.ll);
     if (d > .03) {
@@ -220,6 +221,7 @@ function renderDays() {
 
 function dayMapInit(o) {
   const m = o.map;
+  m.on("click", e => { if (pickCb) pickCb(GEO.wgs2gcj([e.lngLat.lng, e.lngLat.lat])); });
   m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   m.addLayer({ id: "dl-case", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": .85 } });
   m.addLayer({ id: "dl-line", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5 } });
@@ -331,22 +333,6 @@ function showPhrase(f) {
 
 function dlg(html) { const d = $("#dlg"); d.innerHTML = html; if (!d.open) d.showModal(); }
 
-function addPlaceDialog() {
-  dlg(`<h3 style="margin-top:0">เพิ่มสถานที่ใน DAY ${esc(S.days[cur].no)}</h3>
-    <input class="fld" id="a-n" placeholder="ชื่อที่แสดง (ไทย/อังกฤษ)"><input class="fld" id="a-z" placeholder="ชื่อภาษาจีน (ใช้ค้นใน Amap)">
-    <input class="fld" id="a-ll" placeholder="พิกัด Amap: ลองจิจูด,ละติจูด (ไม่ใส่ก็ได้)"><input class="fld" id="a-d" placeholder="โน้ตสั้นๆ">
-    <select class="fld" id="a-t"><option value="see">เที่ยว</option><option value="eat">กิน</option><option value="shop">ช้อป</option><option value="cafe">คาเฟ่</option></select>
-    <div class="acts"><button class="btn primary" id="a-ok" style="--c:var(--accent)">เพิ่ม</button><button class="btn" id="a-x">ยกเลิก</button></div>`);
-  $("#a-x").onclick = () => $("#dlg").close();
-  $("#a-ok").onclick = () => {
-    const name = $("#a-n").value.trim(), zh = $("#a-z").value.trim() || name;
-    if (!name) return toast("ใส่ชื่อสถานที่");
-    const p = { tag: $("#a-t").value, name, zh, desc: $("#a-d").value.trim() };
-    const t = $("#a-ll").value.trim();
-    if (t) { const m = t.split(/[,\s]+/).map(Number); if (m.length === 2 && m.every(isFinite) && m[0] > 70 && m[0] < 140 && m[1] > 0 && m[1] < 56) p.ll = m; else return toast("พิกัดไม่ถูกต้อง ต้องเป็นลองจิจูด,ละติจูด"); }
-    S.days[cur].points.push(p); save(); $("#dlg").close(); renderDays();
-  };
-}
 
 function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); }
 function show(v) {
@@ -355,6 +341,8 @@ function show(v) {
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === v));
   $("#chips").classList.toggle("hide", v === "metro" || v === "notes" || v === "lang");
   if (typeof BM !== "undefined") BM.resizeAll();
+  $("#fab-add").classList.toggle("hide", v !== "days");
+  if (v !== "days" && typeof cancelPick === "function") cancelPick();
   window.scrollTo(0, 0);
 }
 
@@ -363,13 +351,16 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const mk = e.target.closest(".mk");
-  if (mk && mk.dataset.no) {
+  if (mk && mk.dataset.no && !pickCb) {
     if (view !== "days") show("days");
     const el = document.getElementById("stop-" + mk.dataset.no);
     if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
     return;
   }
   const t = e.target.closest("button,a"); if (!t) return;
+  if (t.id === "fab-add") return placeForm(null);
+  if (t.id === "pick-x") return cancelPick();
+  if (t.dataset.edit !== undefined) return placeForm(+t.dataset.edit);
   if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) MT.planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
   if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
   if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); return; }

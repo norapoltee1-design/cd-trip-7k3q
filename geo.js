@@ -28,6 +28,18 @@ const GEO = (() => {
     dLng = (dLng * 180) / (A / sq * Math.cos(rad) * PI);
     return [lng - dLng, lat - dLat];
   }
+  // WGS-84 -> GCJ-02 (ใช้ตอนปักหมุดบนแผนที่ OSM แล้วต้องเก็บเป็นพิกัดแบบ Amap)
+  function wgs2gcj(ll) {
+    const [lng, lat] = ll;
+    if (outOfChina(lng, lat)) return [lng, lat];
+    let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
+    const rad = lat / 180 * PI;
+    let magic = Math.sin(rad); magic = 1 - EE * magic * magic;
+    const sq = Math.sqrt(magic);
+    dLat = (dLat * 180) / ((A * (1 - EE)) / (magic * sq) * PI);
+    dLng = (dLng * 180) / (A / sq * Math.cos(rad) * PI);
+    return [lng + dLng, lat + dLat];
+  }
   // ตัวเลือก: "gcj" ส่งพิกัด Amap ตรงๆ | "wgs" แปลงเป็น WGS-84 ก่อน
   // ทดสอบจริงเมื่อ 4 ธ.ค. 2026: 天府广场 กับ 大慈寺 ปักตรงเมื่อส่ง GCJ-02 ตรงๆ
   // ส่วนพิกัดแปลงเป็น WGS-84 เลื่อนไปราว 360 ม. (ไปอยู่ที่หอสมุดซื่อชวน) จึงใช้ "gcj"
@@ -37,5 +49,5 @@ const GEO = (() => {
     const p = GOOGLE_MODE === "wgs" ? gcj2wgs(ll) : ll;
     return `https://www.google.com/maps/search/?api=1&query=${f(p[1])},${f(p[0])}`;
   }
-  return { gcj2wgs, googleUrl, GOOGLE_MODE };
+  return { gcj2wgs, wgs2gcj, googleUrl, GOOGLE_MODE };
 })();

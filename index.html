@@ -34,6 +34,8 @@
   <button class="tab" data-v="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M12 5c0 4-3 7-7 8M13 21l4-10 4 10M14.5 18h5"/></svg>ภาษา</button>
   <button class="tab" data-v="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>โน้ต</button>
 </nav>
+<button class="fab" id="fab-add">+ เพิ่มสถานที่</button>
+<div class="pickbar hide" id="pickbar"><span>📍 แตะตำแหน่งบนแผนที่ที่ต้องการ</span><button id="pick-x">ยกเลิก</button></div>
 <dialog id="dlg"></dialog>
 <script src="data.js"></script>
 <script src="geo.js"></script>
@@ -43,6 +45,7 @@
 <script src="basemap.js"></script>
 <script src="metro-ui.js"></script>
 <script src="phrases.js"></script>
+<script src="placeform.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
