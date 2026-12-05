@@ -91,8 +91,8 @@ const MT = (() => {
         if (x < x0 - 5 || x > x0 + mv.w + 5 || y < y0 - 5 || y > y0 + h + 5) return;
         s += `<g><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(5.5 * u).toFixed(2)}" fill="${day.c}" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/></g>`;
       }));
-      const hp = px(GEO.gcj2wgs(HOTEL_CD.ll));
-      s += `<rect x="${(hp[0] - 6 * u).toFixed(2)}" y="${(hp[1] - 6 * u).toFixed(2)}" width="${(12 * u).toFixed(2)}" height="${(12 * u).toFixed(2)}" rx="${(3 * u).toFixed(2)}" fill="var(--jade)" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><text x="${hp[0].toFixed(2)}" y="${(hp[1] + 4 * u).toFixed(2)}" font-size="${(10 * u).toFixed(2)}" text-anchor="middle" fill="#fff" font-weight="700">H</text>`;
+      const bh = base(), hp = bh ? px(GEO.gcj2wgs(bh.ll)) : null;
+      if (hp) s += `<rect x="${(hp[0] - 6 * u).toFixed(2)}" y="${(hp[1] - 6 * u).toFixed(2)}" width="${(12 * u).toFixed(2)}" height="${(12 * u).toFixed(2)}" rx="${(3 * u).toFixed(2)}" fill="var(--jade)" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><text x="${hp[0].toFixed(2)}" y="${(hp[1] + 4 * u).toFixed(2)}" font-size="${(10 * u).toFixed(2)}" text-anchor="middle" fill="#fff" font-weight="700">H</text>`;
     }
     return s + "</svg>";
   }
@@ -136,8 +136,8 @@ const MT = (() => {
     if (sel != null) want.add(sel);
     if (z >= 13.2) { let n = 0; for (let i = 0; i < st.length && n < 70; i++) { const p = st[i].p; if (b.contains(p) && (z >= 14.2 || st[i].l.length > 1)) { want.add(i); n++; } } }
     want.forEach(i => mk(esc(st[i].z), "mlab" + (hiRoute && hiRoute.nodes.includes(i) ? " strong" : ""), st[i].p, o));
-    const hp = GEO.gcj2wgs(HOTEL_CD.ll);
-    if (showTrip) { const el = document.createElement("div"); el.className = "hotel-pin"; el.textContent = "H"; labelMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(hp).addTo(m)); }
+    const bh = base(), hp = bh ? GEO.gcj2wgs(bh.ll) : null;
+    if (showTrip && hp) { const el = document.createElement("div"); el.className = "hotel-pin"; el.textContent = "H"; labelMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(hp).addTo(m)); }
   }
   function updateGL() {
     const o = BM.get("metro"); if (!o || !o.loaded) return;
@@ -147,6 +147,7 @@ const MT = (() => {
     m.setPaintProperty("ml-case", "line-opacity", id ? sel2(.9, .08) : hiRoute ? .25 : .9);
     m.setFilter("ms-c", id ? ["in", "," + id + ",", ["get", "ls"]] : null);
     m.getSource("mr").setData(hiRoute ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: hiRoute.nodes.map(i => st[i].p) } } : emptyGJ);
+    m.getSource("mt").setData(tripGJ());
     m.setLayoutProperty("mt-c", "visibility", showTrip ? "visible" : "none");
     if (pendingFit) {
       const pts = pendingFit.map(i => st[i].p), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); pendingFit = null;
@@ -233,7 +234,7 @@ const MT = (() => {
     const getV = id => stByText(document.getElementById(id).value);
     document.getElementById("mt-go").onclick = () => { from = getV("mt-from"); to = getV("mt-to"); if (from == null || to == null) return toast("ไม่พบสถานีที่พิมพ์ ลองเลือกจากรายการ"); doSearch(); };
     document.getElementById("mt-sw").onclick = () => { const f = getV("mt-from"), t = getV("mt-to"); setFT(t, f); };
-    document.getElementById("mt-hotel").onclick = () => { const n = nearest(HOTEL_CD); setFT(n.i, getV("mt-to")); };
+    document.getElementById("mt-hotel").onclick = () => { const b = base(); if (!b) return toast("ทริปนี้ยังไม่มีที่พักที่มีพิกัด"); const n = nearest(b); setFT(n.i, getV("mt-to")); };
     document.getElementById("mt-trip").onchange = e => { showTrip = e.target.checked; redraw(); };
     document.getElementById("mtchips").onclick = e => { const b = e.target.closest("button"); if (!b) return; hl = b.dataset.hl === "" ? null : +b.dataset.hl; hiRoute = null; render(); };
     document.getElementById("v-metro").onclick = e => {
@@ -243,12 +244,12 @@ const MT = (() => {
   }
 
   function planTo(p, prevP) {   // จากการ์ดสถานที่: ต้นทาง = สถานีใกล้จุดก่อนหน้า (หรือที่พัก) ปลายทาง = สถานีใกล้สถานที่นี้
-    const a = nearest(prevP && prevP.ll ? prevP : HOTEL_CD), b = nearest(p);
-    if (!b) return;
+    const a = nearest(prevP && prevP.ll ? prevP : base()), b = nearest(p);
+    if (!b || b.d > 30) return toast("สถานที่นี้อยู่นอกเขตรถไฟฟ้าเฉิงตู");
     show("metro"); render(); setFT(a && a.i !== b.i ? a.i : null, b.i);
   }
   function hintHTML(p) {
-    const n = nearest(p); if (!n) return "";
+    const n = nearest(p); if (!n || n.d > 30) return "";   // นอกเขตรถไฟฟ้าเฉิงตู ไม่แสดง
     const d = n.d < .1 ? "ไม่ถึง 100 ม." : n.d < 1 ? "~" + Math.round(n.d * 10) * 100 + " ม." : "~" + n.d.toFixed(1) + " กม.";
     if (n.d > 2) return `<div class="metro-line"><span class="mdot"></span><span>สถานีรถไฟฟ้าใกล้สุดอยู่ไกล (${esc(n.s.e || n.s.z)} ${d}) ใช้แท็กซี่จะสะดวกกว่า</span></div>`;
     return `<div class="metro-line"><span class="mdot"></span><span>🚇 ใกล้สุด <b>${esc(n.s.z)}</b> ${esc(n.s.e || "")} ${n.s.l.map(lchip).join(" ")} ห่าง ${d} <span class="status unknown">ระยะเส้นตรง ไม่รวมทางออก</span></span></div>`;

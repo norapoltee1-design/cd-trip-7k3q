@@ -1,5 +1,5 @@
-const CACHE = "cd-trip-v12";
-const FILES = ["./","index.html","style.css","data.js","geo.js","metro-data.js","basemap.js","metro-ui.js","phrases.js","placeform.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
+const CACHE = "cd-trip-v13";
+const FILES = ["./","index.html","style.css","data.js","trips.js","geo.js","metro-data.js","basemap.js","metro-ui.js","phrases.js","placeform.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

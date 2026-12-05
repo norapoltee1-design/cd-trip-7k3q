@@ -1,14 +1,4 @@
-/* ===== state (เก็บในเครื่อง) ===== */
-const KEY = "cd-trip-v1";
-const clone = o => JSON.parse(JSON.stringify(o));
-const fresh = () => ({ days: clone(DAYS), notes: {}, expenses: [] });
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-if (!S || !Array.isArray(S.days) || S.days.length !== DAYS.length) S = fresh();
-S.notes = S.notes || {}; S.expenses = S.expenses || [];
-let storageOK = true;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } }
-
+/* state และหลายทริปอยู่ใน trips.js (S = ข้อมูลของทริปที่เปิดอยู่) */
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
@@ -121,18 +111,16 @@ function drawMap(day, seq) {
 let cur = 0, view = "days", editing = false;
 const pad = n => n;
 
-function tripDayIndex() {
-  const t0 = new Date(2026, 11, 31), n = new Date(), t1 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-  return Math.round((t1 - t0) / 86400000);
-}
 function renderHero() {
-  const di = tripDayIndex();
-  $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di <= 5 ? `วันนี้คือ DAY ${di} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
-  const stops = S.days.reduce((a, d) => a + d.points.length, 0);
-  $("#stats").innerHTML = `<span class="stat"><b>6</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span><span class="stat"><b>4</b>เที่ยวบิน</span><span class="stat"><b>2</b>ที่พัก</span>`;
+  const t = activeTrip(), di = tripDayIndex(), n = S.days.length;
+  $("#hero-title").textContent = t.name;
+  $("#hero-kicker").textContent = rangeText(t.start, n);
+  $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di < n ? `วันนี้คือ DAY ${di + 1} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
+  const stops = S.days.reduce((a, d) => a + d.points.length, 0), hotels = tripHotels().length;
+  $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พัก</span>` : ""}`;
 }
 function renderChips() {
-  $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}</span><span class="t">${esc(d.title)}</span></button>`).join("");
+  $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}</span><span class="t">${esc(d.title)}</span></button>`).join("") + `<button class="chip add" data-addday="1" aria-label="เพิ่มวัน"><span class="d">＋</span><span class="t">เพิ่มวัน</span></button>`;
   const on = $("#chips .on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
 }
 
@@ -209,6 +197,7 @@ function renderDays() {
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
+      <button class="btn" id="b-editday">✏️ แก้ไขวัน</button>
       <button class="btn" id="b-add">+ เพิ่มสถานที่</button>
     </div></div>
     ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
@@ -245,43 +234,28 @@ function dayMapUpdate() {
 }
 
 
-const BOOKINGS = [
-  ["31 ธ.ค.", "CZ5096 BKK → CAN (ออก 15:05 ถึง 19:00)"],
-  ["31 ธ.ค.", "CZ3413 CAN → CTU (ออก 20:30 ถึงราว 23:00)"],
-  ["31 ธ.ค. – 2 ม.ค.", "โรงแรม 鑫源酒店 (春熙路太古里店) 2 คืน"],
-  ["2 – 3 ม.ค.", "Beautiful Scenery Hotel ปี้เผิงโกว 1 คืน"],
-  ["3 – 4 ม.ค.", "โรงแรม 鑫源酒店 1 คืน"],
-  ["4 ม.ค.", "CZ5794 CTU → SZX (ออก 19:35 ถึง 22:10)"],
-  ["5 ม.ค.", "CZ8075 SZX → BKK (ออก 09:10 ถึง 11:10)"]
-];
-const CHECKLIST = [
-  "ติดตั้ง Alipay และผูกบัตรต่างประเทศ (ตรวจวิธีล่าสุดก่อนไป)",
-  "เตรียม eSIM/ซิมต่างประเทศหรือ VPN (เผื่อใช้ Google Maps, LINE)",
-  "ดาวน์โหลดแผนที่ออฟไลน์เฉิงตูใน Amap",
-  "ติดตั้งแอปนี้ลงหน้าจอโฮม และทดสอบในโหมดเครื่องบิน",
-  "พาสปอร์ต และตรวจเงื่อนไขวีซ่า/เข้าเมืองล่าสุดจากแหล่งทางการ",
-  "เงินสดหยวนสำรองจำนวนหนึ่ง",
-  "พาวเวอร์แบงก์ในกระเป๋าถือ (ห้ามเช็กอินใต้ท้องเครื่อง)",
-  "เก็บหลักฐานจองตั๋วเครื่องบินและที่พักไว้ในเครื่อง",
-  "เสื้อผ้ากันหนาวสำหรับปี้เผิงโกว (หุบเขาหิมะ)"
-];
+/* การ์ดโชว์ = ที่พักของทริป + การ์ดที่เพิ่มเอง */
+const showCards = () => tripHotels().map(h => ({ n: String(h.name).split(" · ").pop() || "ที่พัก", zh: h.zh })).concat((S.shows || []).map((x, i) => ({ n: x.n, zh: x.zh, own: i })));
 function renderNotes() {
   const total = S.expenses.reduce((a, e) => a + (+e.amt || 0), 0);
   S.checks = S.checks || {};
-  const hotels = [{ n: "ที่พักในเฉิงตู (31 ธ.ค. – 2 ม.ค., 3 – 4 ม.ค.)", zh: HOTEL_CD.zh }, { n: "ที่พักปี้เผิงโกว (2 – 3 ม.ค.)", zh: HOTEL_BPG.zh }];
+  const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
   $("#v-notes").innerHTML = `
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
-  <div class="card"><div class="panel">${hotels.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button></div></div>`).join("")}
-    <p style="margin:0;font-size:12px;color:var(--muted)">ยังไม่มีที่อยู่ถนนในข้อมูล ให้ใช้ปุ่ม Amap ในการ์ดที่พักแทน</p></div></div>
-  <div class="section-title">เบอร์ฉุกเฉิน</div>
+  <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษาจีนไว้โชว์ได้ด้านล่าง</p>`}
+    <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษาจีน"></div>
+    <button class="btn" id="sh-add">+ เพิ่มการ์ดโชว์</button></div></div>
+  <div class="section-title">เบอร์ฉุกเฉิน (จีน)</div>
   <div class="card"><div class="panel"><table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>
     <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
     <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
   <div class="section-title">การจอง</div>
-  <div class="card"><div class="panel"><table class="tbl">${BOOKINGS.map(b => `<tr><td>${esc(b[0])}</td><td style="text-align:left;font-weight:400">${esc(b[1])}</td></tr>`).join("")}</table></div></div>
+  <div class="card"><div class="panel">${S.bookings.length ? `<table class="tbl">${S.bookings.map((b, i) => `<tr><td>${esc(b.d)}</td><td style="text-align:left;font-weight:400">${esc(b.t)}</td><td><button class="btn sm ghost" data-bkdel="${i}" aria-label="ลบ">✕</button></td></tr>`).join("")}</table>` : `<p class="mut" style="margin:0 0 10px">ยังไม่มีรายการจอง</p>`}
+    <div class="row2" style="margin-top:10px"><input class="fld" id="bk-d" placeholder="วันที่ เช่น 3 ม.ค."><input class="fld" id="bk-t" placeholder="รายละเอียด เช่น เที่ยวบิน/โรงแรม"></div>
+    <button class="btn" id="bk-add">+ เพิ่มรายการจอง</button></div></div>
   <div class="section-title">ค่าใช้จ่าย</div>
   <div class="card"><div class="panel">
     <div class="row2"><input class="fld" id="e-n" placeholder="รายการ"><input class="fld" id="e-a" type="number" inputmode="decimal" placeholder="จำนวน (¥)"></div>
@@ -290,26 +264,40 @@ function renderNotes() {
   </div></div>
   <div class="section-title">เรื่องควรรู้</div>
   <div class="card"><div class="panel"><div class="warn">Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต</div></div></div>
-  <div class="section-title">สำรองข้อมูล</div>
+  <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
   <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">ข้อมูลที่แก้ไขเก็บไว้ในเครื่อง ถ้าติดตั้งลงหน้าจอโฮมแล้ว ข้อมูลใน Safari จะไม่ตามมา ให้คัดลอกข้อมูลสำรองไว้ก่อนย้ายเสมอ</p>
-    <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตเป็นค่าเริ่มต้น</button></div></div></div>`;
+    <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>`;
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
+  $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
+  $("#bk-add").onclick = () => { const d = $("#bk-d").value.trim(), t = $("#bk-t").value.trim(); if (!t) return toast("ใส่รายละเอียดการจอง"); S.bookings.push({ d, t }); save(); renderNotes(); };
   $("#e-add").onclick = () => { const n = $("#e-n").value.trim(), a = parseFloat($("#e-a").value); if (!n || isNaN(a)) return toast("กรอกรายการและจำนวน"); S.expenses.push({ n, amt: a }); save(); renderNotes(); };
-  $("#bk-exp").onclick = () => { copy(JSON.stringify(S)); };
+  $("#bk-exp").onclick = () => { copy(JSON.stringify(ALL)); };
   $("#bk-imp").onclick = () => {
-    dlg(`<h3 style="margin-top:0">นำเข้าข้อมูลสำรอง</h3><textarea class="note-box" id="imp-t" placeholder="วางข้อมูลที่คัดลอกไว้"></textarea><div class="acts" style="margin-top:12px"><button class="btn primary" id="imp-ok" style="--c:var(--accent)">นำเข้า</button><button class="btn" id="imp-x">ยกเลิก</button></div>`);
+    dlg(`<h3 style="margin-top:0">นำเข้าข้อมูลสำรอง</h3><p class="mut" style="margin:0 0 8px;font-size:13px">ถ้าเป็นข้อมูลสำรองทุกทริป จะแทนที่ทริปทั้งหมดในเครื่องนี้ ถ้าเป็นข้อมูลรุ่นเก่า (ทริปเดียว) จะแทนที่ทริปที่เปิดอยู่</p><textarea class="note-box" id="imp-t" placeholder="วางข้อมูลที่คัดลอกไว้"></textarea><div class="acts" style="margin-top:12px"><button class="btn primary" id="imp-ok" style="--c:var(--accent)">นำเข้า</button><button class="btn" id="imp-x">ยกเลิก</button></div>`);
     $("#imp-x").onclick = () => $("#dlg").close();
-    $("#imp-ok").onclick = () => { try { const o = JSON.parse($("#imp-t").value); if (!Array.isArray(o.days) || o.days.length !== DAYS.length) throw 0; S = o; S.notes = S.notes || {}; S.expenses = S.expenses || []; save(); $("#dlg").close(); renderAll(); toast("นำเข้าแล้ว"); } catch (e) { toast("ข้อมูลไม่ถูกต้อง"); } };
+    $("#imp-ok").onclick = () => {
+      try {
+        const o = JSON.parse($("#imp-t").value);
+        if (Array.isArray(o.trips) && o.trips.length && o.trips.every(t => t && t.id && t.data && Array.isArray(t.data.days))) { ALL = o; o.trips.forEach(t => normalize(t.data)); if (!o.trips.some(t => t.id === o.active)) o.active = o.trips[0].id; setActiveData(activeTrip().data); }
+        else if (Array.isArray(o.days) && o.days.length) { setActiveData(o); }
+        else throw 0;
+        cur = 0; save(); $("#dlg").close(); renderAll(); toast("นำเข้าแล้ว");
+      } catch (e) { toast("ข้อมูลไม่ถูกต้อง"); }
+    };
   };
-  $("#bk-rst").onclick = () => { if (confirm("รีเซ็ตแผนและโน้ตทั้งหมดเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้")) { S = fresh(); save(); renderAll(); toast("รีเซ็ตแล้ว"); } };
+  $("#bk-rst").onclick = () => {
+    const t = activeTrip();
+    if (confirm("รีเซ็ตทริป \"" + t.name + "\" (แผน โน้ต ค่าใช้จ่าย ฯลฯ) กลับเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้")) { setActiveData(t.seed ? seedData() : blankData(t.start, S.days.length)); cur = 0; save(); renderAll(); toast("รีเซ็ตแล้ว"); }
+  };
 }
 
 /* ===== ภาษา ===== */
 let langPlace = "";
 function placeList() {
-  const seen = new Set(), out = [{ zh: HOTEL_CD.zh, name: "ที่พักในเมือง" }];
+  const seen = new Set(), out = [];
+  tripHotels().forEach(h => { if (!seen.has(h.zh)) { seen.add(h.zh); out.push({ zh: h.zh, name: "ที่พัก: " + String(h.name).split(" · ").pop() }); } });
   S.days.forEach(d => d.points.forEach(p => { if (p.zh && !seen.has(p.zh)) { seen.add(p.zh); out.push({ zh: p.zh, name: String(p.name).split(" · ")[0] }); } }));
-  return out;
+  return out.length ? out : [{ zh: "这里", name: "ที่นี่ (ยังไม่มีสถานที่ในทริป)" }];
 }
 function renderLang() {
   const pl = placeList();
@@ -339,7 +327,8 @@ function show(v) {
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === v));
-  $("#chips").classList.toggle("hide", v === "metro" || v === "notes" || v === "lang");
+  $("#chips").classList.toggle("hide", v === "metro" || v === "notes" || v === "lang" || v === "trips");
+  if (v === "trips") renderTrips();
   if (typeof BM !== "undefined") BM.resizeAll();
   $("#fab-add").classList.toggle("hide", v !== "days");
   if (v !== "days" && typeof cancelPick === "function") cancelPick();
@@ -358,6 +347,7 @@ document.addEventListener("click", e => {
     return;
   }
   const t = e.target.closest("button,a"); if (!t) return;
+  if (t.dataset.addday !== undefined) return;   // จัดการใน trips.js
   if (t.id === "fab-add") return placeForm(null);
   if (t.id === "pick-x") return cancelPick();
   if (t.dataset.edit !== undefined) return placeForm(+t.dataset.edit);
@@ -366,7 +356,9 @@ document.addEventListener("click", e => {
   if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); return; }
   if (t.classList.contains("tab")) return show(t.dataset.v);
   if (t.dataset.copy) return copy(t.dataset.copy);
-  if (t.dataset.show) { const h = [HOTEL_CD, HOTEL_BPG][+t.dataset.show]; return showPhrase({ zh: h.zh, py: "", th: "ที่พักของฉัน · กรุณาพาไปที่นี่" }); }
+  if (t.dataset.show) { const h = showCards()[+t.dataset.show]; if (h) showPhrase({ zh: h.zh, py: "", th: h.n + " · กรุณาพาไปที่นี่" }); return; }
+  if (t.dataset.shdel) { S.shows.splice(+t.dataset.shdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
   if (t.dataset.ask) return showPhrase(fillPhrase(PHRASES[0].items[0], t.dataset.ask));
   if (t.dataset.pg) return showPhrase(fillPhrase(PHRASES[+t.dataset.pg].items[+t.dataset.pi], langPlace));
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
@@ -378,6 +370,6 @@ document.addEventListener("click", e => {
   if (t.id === "b-add") return addPlaceDialog();
 });
 
-{ const di = tripDayIndex(); if (di >= 0 && di <= 5) cur = di; }
+{ const di = tripDayIndex(); if (di >= 0 && di < S.days.length) cur = di; }
 renderAll(); show("days");
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

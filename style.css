@@ -113,6 +113,10 @@ input.fld,select.fld{width:100%;min-height:44px;border:1.5px solid var(--line);b
 dialog{border:0;border-radius:22px;padding:18px;max-width:92vw;width:420px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .hide{display:none!important}
+.hero-btn{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);z-index:2;min-height:36px;padding:0 12px;border:0;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;font-weight:700;font-size:13px;backdrop-filter:blur(6px)}
+.hero .kicker{padding-right:120px}
+.chip.add{border-style:dashed;color:var(--muted);min-width:64px;align-items:center}
+.tripcard{margin-bottom:12px}.tripcard.on{outline:2.5px solid var(--accent)}
 .flab{display:block;font-size:12px;color:var(--muted);margin:2px 2px 4px}
 .fab{position:fixed;right:16px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);z-index:40;min-height:50px;padding:0 20px;border:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:800;font-size:15px;box-shadow:0 8px 22px rgba(184,38,29,.45)}
 .fab:active{transform:scale(.96)}

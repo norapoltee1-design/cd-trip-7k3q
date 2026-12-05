@@ -16,8 +16,9 @@
 </head>
 <body>
 <header class="hero">
-  <div class="kicker">Chengdu · 31 ธ.ค. 2026 – 5 ม.ค. 2027</div>
-  <h1>ทริปเฉิงตู 6 วัน</h1>
+  <button class="hero-btn" id="hero-trips" aria-label="ทริปทั้งหมด">☰ ทริปทั้งหมด</button>
+  <div class="kicker" id="hero-kicker"></div>
+  <h1 id="hero-title"></h1>
   <div class="sub" id="hero-sub"></div>
   <div class="stats" id="stats"></div>
 </header>
@@ -25,6 +26,7 @@
 <main>
   <section class="view on" id="v-days"></section>
   <section class="view" id="v-metro"></section>
+  <section class="view" id="v-trips"></section>
   <section class="view" id="v-lang"></section>
   <section class="view" id="v-notes"></section>
 </main>
@@ -38,6 +40,7 @@
 <div class="pickbar hide" id="pickbar"><span>📍 แตะตำแหน่งบนแผนที่ที่ต้องการ</span><button id="pick-x">ยกเลิก</button></div>
 <dialog id="dlg"></dialog>
 <script src="data.js"></script>
+<script src="trips.js"></script>
 <script src="geo.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
