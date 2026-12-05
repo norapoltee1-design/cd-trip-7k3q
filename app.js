@@ -38,8 +38,9 @@ function sequence(day) {
 }
 
 /* ===== map (SVG ออฟไลน์) ===== */
-function drawMap(day, seq) {
-  const W = 640, H = 480, P = 56;
+/* ov = มีแถบสรุป (บน) และการ์ดลำดับจุด (ล่าง) ลอยทับ จึงเว้นที่บน-ล่างให้หมุดไม่ถูกบัง */
+function drawMap(day, seq, ov) {
+  const W = 640, H = ov ? 640 : 480, P = 56, PT = ov ? 84 : P, PB = ov ? 176 : P;
   const extras = (day.extra || []).filter(p => p.ll).map(p => Object.assign({}, p));
   const all = seq.filter(p => p.ll).concat(extras);
   if (all.length < 1) return "";
@@ -47,8 +48,8 @@ function drawMap(day, seq) {
   const latC = (Math.min(...lats) + Math.max(...lats)) / 2, kx = Math.cos(latC * Math.PI / 180);
   const minX = Math.min(...lngs) * kx, maxX = Math.max(...lngs) * kx, minY = -Math.max(...lats), maxY = -Math.min(...lats);
   const spanX = Math.max(maxX - minX, 1e-4), spanY = Math.max(maxY - minY, 1e-4);
-  const s = Math.min((W - 2 * P) / spanX, (H - 2 * P) / spanY);
-  const ox = (W - spanX * s) / 2, oy = (H - spanY * s) / 2;
+  const s = Math.min((W - 2 * P) / spanX, (H - PT - PB) / spanY);
+  const ox = (W - spanX * s) / 2, oy = PT + (H - PT - PB - spanY * s) / 2;
   const proj = ll => [ox + (ll[0] * kx - minX) * s, oy + (-ll[1] - minY) * s];
   const nodes = [];
   all.forEach(p => {
@@ -66,7 +67,7 @@ function drawMap(day, seq) {
       }
       if (!moved) break;
     }
-    n.xy = [Math.min(W - 22, Math.max(22, n.xy[0])), Math.min(H - 22, Math.max(22, n.xy[1]))];
+    n.xy = [Math.min(W - 22, Math.max(22, n.xy[0])), Math.min(H - PB + 30, Math.max(PT - 30, n.xy[1]))];
   });
   const placed = seq.filter(p => p._n);
   let halo = "", line = "";
@@ -102,8 +103,8 @@ function drawMap(day, seq) {
   const kmPerPx = km([minX / kx, -maxY], [(minX + 100 / s) / kx, -maxY]) / 100;
   const nice = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
   const bk = nice.filter(v => v / kmPerPx <= 130).pop() || .1, bp = bk / kmPerPx;
-  const scale = `<g transform="translate(${(W - bp - 20).toFixed(1)},${H - 30})"><rect x="-8" y="-16" width="${(bp + 16).toFixed(1)}" height="28" rx="8" fill="var(--surface)" opacity=".9"/><path d="M0,0 v6 h${bp.toFixed(1)} v-6" fill="none" stroke="var(--fg)" stroke-width="1.6"/><text class="m-grid" x="${(bp / 2).toFixed(1)}" y="-4" text-anchor="middle" style="fill:var(--fg);opacity:1">${bk < 1 ? bk * 1000 + " ม." : bk + " กม."}</text></g>`;
-  const north = `<g transform="translate(30,34)"><circle r="16" fill="var(--surface)" opacity=".9"/><path d="M0,-10 L5,5 L0,2 L-5,5 Z" fill="var(--fg)"/></g>`;
+  const scale = `<g transform="translate(${(W - bp - 20).toFixed(1)},${ov ? 86 : H - 30})"><rect x="-8" y="-16" width="${(bp + 16).toFixed(1)}" height="28" rx="8" fill="var(--surface)" opacity=".9"/><path d="M0,0 v6 h${bp.toFixed(1)} v-6" fill="none" stroke="var(--fg)" stroke-width="1.6"/><text class="m-grid" x="${(bp / 2).toFixed(1)}" y="-4" text-anchor="middle" style="fill:var(--fg);opacity:1">${bk < 1 ? bk * 1000 + " ม." : bk + " กม."}</text></g>`;
+  const north = `<g transform="translate(${ov ? W - 30 : 30},34)"><circle r="16" fill="var(--surface)" opacity=".9"/><path d="M0,-10 L5,5 L0,2 L-5,5 Z" fill="var(--fg)"/></g>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แผนที่เส้นทาง ${esc(day.date)}"><defs><radialGradient id="bg-${day.id}" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="var(--map)"/><stop offset="1" stop-color="var(--map-2)"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#bg-${day.id})"/>${halo}${line}${m}${labs}${north}${scale}</svg>`;
 }
 
@@ -213,43 +214,27 @@ function mapOverlayHTML(seq) {
   const steps = pts.map((p, i) => {
     const nx = pts[i + 1], e = nx ? legEstimate(p, nx) : null;
     const lab = p.kind === "hotel" ? `<span class="tl-n h">H</span>` : p.kind === "air" ? `<span class="tl-n a">${esc(p.code)}</span>` : `<span class="tl-n">${p.no}</span>`;
-    return `<button class="step" data-step="${i}">${lab}<span class="st-b"><span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
+    return `<button class="step" data-step="${i}">${lab}<span class="st-b"><span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ บิน" : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
   }).join("");
   return `<div class="map-stats"><b>${Math.round(s.tk)} กม.</b><i>·</i><b>${fmtMin(s.tm)}</b><i>·</i>${s.stops.length} จุด</div><div class="steps">${steps}</div>`;
 }
 function flyToStep(i) {
-  const o = BM.get("day"); if (!o || !o.loaded) return;
   const pts = sequence(S.days[cur]).filter(p => p.ll), p = pts[i]; if (!p) return;
+  const flat = !document.querySelector("#v-days .bmap"), o = flat ? null : BM.get("day");
+  if (!flat && (!o || !o.loaded)) return;
   const btn = document.querySelector(`.step[data-step="${i}"]`);
   if (btn && btn.classList.contains("on") && p.kind === "stop") {   // แตะซ้ำ = ไปที่การ์ดรายละเอียด
     const el = document.getElementById("stop-" + p.no); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
     return;
   }
   document.querySelectorAll(".step.on").forEach(x => x.classList.remove("on")); if (btn) { btn.classList.add("on"); btn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }
-  document.querySelectorAll(".nmk.on").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(".nmk.on, .mapwrap svg .mk.on").forEach(x => x.classList.remove("on"));
+  if (flat) {   // ผังเส้นตรง: เน้นหมุดที่เลือก (แตะซ้ำ = ไปที่การ์ด)
+    const g = p.kind === "stop" && document.querySelector(`.mapwrap svg .mk[data-no="${p.no}"]`); if (g) g.classList.add("on");
+    return;
+  }
   const mk = o.el.querySelector(`.nmk[data-pi="${i}"]`); if (mk) mk.classList.add("on");
   o.map.easeTo({ center: GEO.gcj2wgs(p.ll), zoom: Math.max(o.map.getZoom(), 15), padding: { bottom: 90 }, duration: 500 });
-}
-function summaryHTML(day, seq) {
-  const { stops, tk, tm, flights, est, legs, cnt } = computeSummary(seq);
-  if (!stops.length) return "";
-  const icon = legIcon;
-  let tl = "";
-  seq.forEach((p, i) => {
-    const e = legs[i];
-    if (i > 0 && e) tl += `<div class="tl-leg">${icon(e)} ${e.flight ? "บิน" : fmtKm(e.km).replace("~", "") + " · " + fmtMin(e.min)}</div>`;
-    const lab = p.kind === "hotel" ? `<span class="tl-n h">H</span>` : p.kind === "air" ? `<span class="tl-n a">${esc(p.code)}</span>` : `<span class="tl-n">${p.no}</span>`;
-    const nm = String(p.name).split(" · ")[0];
-    tl += p.kind === "stop"
-      ? `<button class="tl-row" data-jump="${p.no}">${lab}<span class="tl-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(nm)}</span></button>`
-      : `<div class="tl-row">${lab}<span class="tl-t mut">${esc(nm)}</span></div>`;
-  });
-  return `<div class="sum">
-    <div class="sumgrid"><div><b>${Math.round(tk)}</b><span>กม. เดินทาง</span></div><div><b>${fmtMin(tm)}</b><span>อยู่บนทาง</span></div><div><b>${stops.length}</b><span>จุดแวะ${flights ? " · ✈ " + flights : ""}</span></div></div>
-    ${cnt ? `<div class="sumcnt">${cnt}</div>` : ""}
-    <div class="tl">${tl}</div>
-    ${est ? EST_NOTE : ""}
-  </div>`;
 }
 
 let PLAN = [];
@@ -277,8 +262,8 @@ function renderDays() {
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${useGL ? (sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : "") : summaryHTML(day, seq)}${prog}</div>
-    <div class="mapbox" style="${useGL ? "padding:0 10px" : ""}">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${sumInfo.est ? EST_NOTE : ""}${offlineBarHTML()}` : drawMap(day, seq)}</div>
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${prog}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${offlineBarHTML()}` : `<div class="mapwrap flat">${drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}

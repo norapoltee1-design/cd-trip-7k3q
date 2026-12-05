@@ -45,7 +45,14 @@ if (!ALL || !Array.isArray(ALL.trips) || !ALL.trips.length) {
   ALL = { active: "t1", trips: [{ id: "t1", name: "เฉิงตู ทริปปีใหม่", start: "2026-12-31", seed: true, data }] };
 }
 const activeTrip = () => ALL.trips.find(t => t.id === ALL.active) || ALL.trips[0];
-const cityOf = t => t.city || (t.seed ? "chengdu" : "other");
+/* ทริปที่ตั้งเป็น "เมืองอื่น" แต่สถานที่ส่วนใหญ่อยู่ในเมืองที่รองรับ ให้ถือเป็นเมืองนั้น (ได้แผนที่ถนน/รถไฟฟ้า/ที่เที่ยวแนะนำ) */
+function guessCity(data) {
+  const cnt = {};
+  ((data && data.days) || []).forEach(d => (d.points || []).forEach(p => { if (p && p.ll) for (const k in CITIES) if (inBBox(p.ll, CITIES[k].bbox)) cnt[k] = (cnt[k] || 0) + 1; }));
+  let best = null; for (const k in cnt) if (!best || cnt[k] > cnt[best]) best = k;
+  return best;
+}
+const cityOf = t => t.city && t.city !== "other" ? t.city : t.seed ? "chengdu" : guessCity(t.data) || "other";
 const tripCity = () => cityOf(activeTrip());
 const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + " (มีแผนที่ถนนและรถไฟฟ้า)"])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
 let S = normalize(activeTrip().data);

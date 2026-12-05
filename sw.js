@@ -1,4 +1,4 @@
-const CACHE = "cd-trip-v17";
+const CACHE = "cd-trip-v18";
 const FILES = ["./","index.html","style.css","data.js","cities.js","trips.js","geo.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","basemap.js","metro-ui.js","phrases.js","suggest.js","placeform.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","fonts/mitr-400-thai.woff2","fonts/mitr-400-latin.woff2","fonts/mitr-500-thai.woff2","fonts/mitr-500-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
 self.addEventListener("install", e => {
   // cache: "reload" = ข้ามแคช HTTP ของเบราว์เซอร์ ป้องกันการเก็บไฟล์รุ่นเก่าไว้ใต้ชื่อแคชใหม่
