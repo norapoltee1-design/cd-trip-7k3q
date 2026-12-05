@@ -141,9 +141,9 @@ function stopHTML(p, prev, i, total, isExtra) {
   const badge = k === "hotel" ? "H" : k === "air" ? esc(p.code) : k === "extra" ? "+" : p.no;
   const cls = k === "hotel" ? "hotel" : k === "air" ? "air" : k === "extra" ? "extra" : "";
   const tag = p.tag ? `<span class="tag ${p.tag}">${TAGI[p.tag] || ""} ${TAG[p.tag]}</span>` : k === "hotel" ? `<span class="tag">ที่พัก</span>` : "";
-  const hint = metroHintFor(p);
-  let metro = "";
-  if (hint) metro = `<div class="metro-line"><span class="mdot"></span><span>ใกล้ <b>${esc(hint.st)}</b> ${esc(hint.lines)} · ${esc(hint.note)} <span class="status ${hint.status}">${hint.status === "src" ? "จากแหล่งข้อมูล ยังไม่ตรวจ Amap" : "ยังไม่ตรวจ"}</span></span></div>`;
+  const metro = k !== "air" ? MT.hintHTML(p) : "";
+  let planBtn = "";
+  if (k !== "air" && p.ll) { PLAN.push({ p, prev }); planBtn = `<button class="chipbtn" data-mtplan="${PLAN.length - 1}">🚇 ค้นเส้นทางรถไฟฟ้า</button>`; }
   let acts = "", more = "";
   if (k !== "air" || p.code === "CTU") {
     acts += `<a class="btn primary" href="${esc(amapOpen(p))}" target="_blank" rel="noopener">${IC.pin}นำทางใน Amap</a>`;
@@ -151,6 +151,7 @@ function stopHTML(p, prev, i, total, isExtra) {
     more += `<button class="chipbtn" data-copy="${esc(p.zh)}">${IC.cp}ชื่อจีน</button>`;
     if (k !== "air") more += `<button class="chipbtn" data-ask="${esc(p.zh)}">💬 ถามทาง</button>`;
   }
+  more += planBtn;
   if (prev && prev.ll && p.ll && prev.kind !== "air" && k !== "air") {
     const d = km(prev.ll, p.ll);
     if (d > .03) {
@@ -179,7 +180,9 @@ function legHTML(prev, p) {
   return `<li class="leg">${esc(p.legText || fmtKm(d) + " เส้นตรง")}</li>`;
 }
 
+let PLAN = [];
 function renderDays() {
+  PLAN = [];
   const day = S.days[cur], seq = sequence(day);
   const withLl = seq.filter(p => p.ll);
   const allLink = withLl.length ? "https://uri.amap.com/marker?markers=" + withLl.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode&callnative=1" : "";
@@ -226,29 +229,6 @@ function renderMap() {
     <div class="section-title">ทั้งทริป</div><ul class="list">${S.days.map((d, i) => `<li class="stop" style="--c:${d.c}"><span class="badge">${esc(d.no)}</span><div class="body"><div class="name">${esc(d.title)}</div><div class="cn">${esc(d.date)}</div><div class="acts"><button class="btn sm" data-go="${i}">ดูวันนี้</button></div></div></li>`).join("")}</ul>`;
 }
 
-function renderMetro() {
-  const W = 640, H = 300;
-  const pos = { L2: [90, 130, 550, 130], L1: [320, 40, 320, 130], L3: [550, 130, 320, 250] };
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ผังรถไฟฟ้าย่อ"><rect width="${W}" height="${H}" rx="16" fill="var(--map)"/>`;
-  svg += `<path d="M90,130 L550,130" stroke="${METRO_LINES[1].c}" stroke-width="9" stroke-linecap="round"/>`;
-  svg += `<path d="M320,30 L320,130" stroke="${METRO_LINES[0].c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 14"/><path d="M320,30 L320,130" stroke="${METRO_LINES[0].c}" stroke-width="9" stroke-linecap="round" opacity=".5"/>`;
-  svg += `<path d="M550,130 L550,200 L320,250" stroke="${METRO_LINES[2].c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 14"/><path d="M550,130 L550,200 L320,250" fill="none" stroke="${METRO_LINES[2].c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>`;
-  const st = [[90, 130, "人民公园", "People's Park"], [320, 130, "天府广场", "Tianfu Sq."], [550, 130, "春熙路", "Chunxi Rd."], [320, 250, "高升桥", "Gaoshengqiao"]];
-  st.forEach(([x, y, zh, en]) => { svg += `<circle cx="${x}" cy="${y}" r="12" fill="var(--surface)" stroke="var(--fg)" stroke-width="3"/><text x="${x}" y="${y + 34}" text-anchor="middle" class="m-lab">${zh}</text><text x="${x}" y="${y + 49}" text-anchor="middle" class="m-grid" style="opacity:1">${en}</text>`; });
-  svg += `<text x="320" y="24" text-anchor="middle" class="m-grid" style="opacity:1">สาย 1 ไปทางเหนือ/ใต้ (สถานีอื่นยังไม่ใส่)</text></svg>`;
-  const hints = [];
-  S.days.forEach(d => d.points.concat(d.extra || []).forEach(p => { const h = metroHintFor(p); if (h) hints.push({ p, h, d }); }));
-  const hotel = HOTEL_CD;
-  $("#v-metro").innerHTML = `<div class="card"><div class="panel"><h3>ผังรถไฟฟ้าเฉิงตูแบบย่อ</h3>
-    <div class="warn">ผังนี้เป็นภาพประกอบเฉพาะสถานีที่เกี่ยวกับทริป ไม่ใช่ผังทางการและไม่ครบทุกสถานี ข้อมูลทางออกและสายที่ติดป้าย "ยังไม่ตรวจ" ต้องเช็กใน Amap ก่อนใช้จริง</div>
-    ${svg}
-    <div class="acts" style="margin-top:12px"><a class="btn" href="${esc(markerUrl(hotel.ll, hotel.zh))}" target="_blank" rel="noopener">${IC.pin}ที่พัก (Amap)</a></div>
-    </div></div>
-    <div class="section-title">สถานีใกล้สถานที่ในทริป</div>
-    <ul class="list">${hints.map(({ p, h, d }) => `<li class="stop" style="--c:${d.c}"><span class="badge">${esc(d.no)}</span><div class="body"><div class="name">${esc(String(p.name).split(" · ")[0])}</div><div class="cn">${esc(p.zh)}</div><div class="metro-line"><span class="mdot"></span><span><b>${esc(h.st)}</b> ${esc(h.lines)} · ${esc(h.note)} <span class="status ${h.status}">${h.status === "src" ? "จากแหล่งข้อมูล ยังไม่ตรวจ Amap" : "ยังไม่ตรวจ"}</span></span></div><div class="acts"><button class="btn sm ghost" data-copy="${esc(h.st + "站")}">${IC.cp}คัดลอกชื่อสถานี</button><a class="btn sm" href="${esc(amapOpen(p))}" target="_blank" rel="noopener">${IC.pin}Amap</a></div></div></li>`).join("")}</ul>
-    <div class="section-title">แหล่งที่มาของข้อมูลสถานี</div>
-    <div class="card"><div class="panel">${METRO_SRC.map(s => `<div><a href="${esc(s.url)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(s.label)}</a></div>`).join("")}</div></div>`;
-}
 
 const BOOKINGS = [
   ["31 ธ.ค.", "CZ5096 BKK → CAN (ออก 15:05 ถึง 19:00)"],
@@ -376,6 +356,7 @@ document.addEventListener("click", e => {
     return;
   }
   const t = e.target.closest("button,a"); if (!t) return;
+  if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) MT.planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
   if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
   if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); renderMap(); return; }
   if (t.classList.contains("tab")) return show(t.dataset.v);
