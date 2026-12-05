@@ -15,6 +15,13 @@ const BOOKINGS = [
   ["4 ม.ค.", "CZ5794 CTU → SZX (ออก 19:35 ถึง 22:10)"],
   ["5 ม.ค.", "CZ8075 SZX → BKK (ออก 09:10 ถึง 11:10)"]
 ];
+/* เที่ยวบินของทริปตัวอย่าง (ตรงกับ BOOKINGS) */
+const SEED_FLIGHTS = [
+  { no: "CZ5096", date: "2026-12-31", from: "BKK", to: "CAN", dep: "15:05", arr: "19:00" },
+  { no: "CZ3413", date: "2026-12-31", from: "CAN", to: "CTU", dep: "20:30", arr: "23:00" },
+  { no: "CZ5794", date: "2027-01-04", from: "CTU", to: "SZX", dep: "19:35", arr: "22:10" },
+  { no: "CZ8075", date: "2027-01-05", from: "SZX", to: "BKK", dep: "09:10", arr: "11:10" }
+];
 const CHECKLIST = [
   "ติดตั้ง Alipay และผูกบัตรต่างประเทศ (ตรวจวิธีล่าสุดก่อนไป)",
   "เตรียม eSIM/ซิมต่างประเทศหรือ VPN (เผื่อใช้ Google Maps, LINE)",
@@ -34,8 +41,8 @@ function rangeText(startISO, n) { const a = parseISO(startISO), b = parseISO(sta
 let _uid = 0; const uid = p => p + Date.now().toString(36) + (_uid++).toString(36);
 function newDay(startISO, i) { return Object.assign({ id: uid("d"), c: PALETTE[i % PALETTE.length], label: "DAY", no: String(i + 1), title: "วันที่ " + (i + 1), sum: "", points: [], extra: [] }, dayLabels(startISO, i)); }
 const blankData = (startISO, n) => ({ days: Array.from({ length: n }, (_, i) => newDay(startISO, i)), notes: {}, expenses: [], checks: {}, emg: "", bookings: [], shows: [] });
-const seedData = () => ({ days: clone(DAYS), notes: {}, expenses: [], checks: {}, emg: "", bookings: BOOKINGS.map(b => ({ d: b[0], t: b[1] })), shows: [] });
-function normalize(d) { d.notes = d.notes || {}; d.expenses = d.expenses || []; d.checks = d.checks || {}; d.bookings = d.bookings || []; d.shows = d.shows || []; return d; }
+const seedData = () => ({ days: clone(DAYS), notes: {}, expenses: [], checks: {}, emg: "", bookings: BOOKINGS.map(b => ({ d: b[0], t: b[1] })), shows: [], flights: clone(SEED_FLIGHTS) });
+function normalize(d) { d.notes = d.notes || {}; d.expenses = d.expenses || []; d.checks = d.checks || {}; d.bookings = d.bookings || []; d.shows = d.shows || []; d.flights = d.flights || []; return d; }
 
 let ALL = null;
 try { ALL = JSON.parse(localStorage.getItem(KEY2)); } catch (e) { ALL = null; }
@@ -44,6 +51,7 @@ if (!ALL || !Array.isArray(ALL.trips) || !ALL.trips.length) {
   const data = old && Array.isArray(old.days) && old.days.length === DAYS.length ? Object.assign(seedData(), old, { bookings: old.bookings || seedData().bookings }) : seedData();
   ALL = { active: "t1", trips: [{ id: "t1", name: "เฉิงตู ทริปปีใหม่", start: "2026-12-31", seed: true, data }] };
 }
+ALL.trips.forEach(t => { if (t.seed && t.data && !t.data.flights) t.data.flights = clone(SEED_FLIGHTS); });   // ทริปตัวอย่างที่สร้างก่อนมีการ์ดไฟลต์
 const activeTrip = () => ALL.trips.find(t => t.id === ALL.active) || ALL.trips[0];
 /* ทริปที่ตั้งเป็น "เมืองอื่น" แต่สถานที่ส่วนใหญ่อยู่ในเมืองที่รองรับ ให้ถือเป็นเมืองนั้น (ได้แผนที่ถนน/รถไฟฟ้า/ที่เที่ยวแนะนำ) */
 function guessCity(data) {

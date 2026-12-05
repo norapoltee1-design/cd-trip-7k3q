@@ -277,6 +277,7 @@ function renderDays() {
       <button class="btn" id="b-add">+ เพิ่มสถานที่</button>
     </div></div>
     ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
+    ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur))}
     <ul class="list">${items}</ul>${extras}
     <div class="section-title">โน้ตของวันนี้</div>
     <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;
@@ -339,7 +340,8 @@ function renderNotes() {
   <div class="card"><div class="panel"><table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>
     <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
     <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
-  <div class="section-title">การจอง</div>
+  ${flightsSectionHTML()}
+  <div class="section-title">การจองอื่นๆ</div>
   <div class="card"><div class="panel">${S.bookings.length ? `<table class="tbl">${S.bookings.map((b, i) => `<tr><td>${esc(b.d)}</td><td style="text-align:left;font-weight:400">${esc(b.t)}</td><td><button class="btn sm ghost" data-bkdel="${i}" aria-label="ลบ">✕</button></td></tr>`).join("")}</table>` : `<p class="mut" style="margin:0 0 10px">ยังไม่มีรายการจอง</p>`}
     <div class="row2" style="margin-top:10px"><input class="fld" id="bk-d" placeholder="วันที่ เช่น 3 ม.ค."><input class="fld" id="bk-t" placeholder="รายละเอียด เช่น เที่ยวบิน/โรงแรม"></div>
     <button class="btn" id="bk-add">+ เพิ่มรายการจอง</button></div></div>
@@ -449,6 +451,9 @@ document.addEventListener("click", e => {
   if (t.dataset.copy) return copy(t.dataset.copy);
   if (t.dataset.show) { const h = showCards()[+t.dataset.show]; if (h) showPhrase({ zh: h.zh, py: "", th: h.n + " · กรุณาพาไปที่นี่" }); return; }
   if (t.dataset.shdel) { S.shows.splice(+t.dataset.shdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.fledit !== undefined) return flightForm(+t.dataset.fledit);
+  if (t.dataset.flimp !== undefined) return flightImport();
+  if (t.dataset.fladd !== undefined) return flightForm(null);
   if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
   if (t.dataset.ask) return showPhrase(fillPhrase(PHRASES[0].items[0], t.dataset.ask));
   if (t.dataset.pg) return showPhrase(fillPhrase(PHRASES[+t.dataset.pg].items[+t.dataset.pi], langPlace));
