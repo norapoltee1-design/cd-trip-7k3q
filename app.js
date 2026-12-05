@@ -196,27 +196,30 @@ const fmtMin = m => m >= 60 ? Math.floor(m / 60) + " ชม." + (m % 60 ? " " + 
 const legIcon = e => e.flight ? "✈️" : e.mode === "walk" ? "🚶" : e.mode === "car" ? "🚗" : "🚇🚕";
 function computeSummary(seq) {
   const stops = seq.filter(p => p.kind === "stop");
-  let tk = 0, tm = 0, flights = 0, est = false; const legs = [];
+  let tk = 0, tm = 0, fk = 0, flights = 0, est = false; const legs = [];
   for (let i = 1; i < seq.length; i++) {
-    if (seq[i].leg === "flight") { flights++; legs[i] = { flight: true }; continue; }
+    if (seq[i].leg === "flight") { flights++; legs[i] = { flight: true }; if (seq[i - 1].ll && seq[i].ll) fk += km(seq[i - 1].ll, seq[i].ll); continue; }
     const e = legEstimate(seq[i - 1], seq[i]); legs[i] = e;
     if (e) { tk += e.km; tm += e.min; if (!e.src) est = true; }
   }
   const counts = {}; stops.forEach(p => { if (p.tag) counts[p.tag] = (counts[p.tag] || 0) + 1; });
   const cnt = Object.keys(TAG).filter(k => counts[k]).map(k => `${TAGI[k]} ${TAG[k]} ${counts[k]}`).join(" · ");
-  return { stops, tk, tm, flights, est, legs, cnt };
+  return { stops, tk, tm, fk, flights, est, legs, cnt };
 }
 const EST_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:11px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ ~20 กม./ชม. + รอ 5 นาที) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน Amap</p>`;
 /* โหมดแผนที่ถนน: สรุปลอยบนแผนที่ + การ์ดลำดับจุดเลื่อนซ้าย-ขวาที่ขอบล่างแผนที่ */
 function mapOverlayHTML(seq) {
   const s = computeSummary(seq), pts = seq.filter(p => p.ll);
-  if (!s.stops.length) return "";
+  if (!s.stops.length && !s.flights) return "";
   const steps = pts.map((p, i) => {
     const nx = pts[i + 1], e = nx ? legEstimate(p, nx) : null;
     const lab = p.kind === "hotel" ? `<span class="tl-n h">H</span>` : p.kind === "air" ? `<span class="tl-n a">${esc(p.code)}</span>` : `<span class="tl-n">${p.no}</span>`;
-    return `<button class="step" data-step="${i}">${lab}<span class="st-b"><span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ บิน" : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
+    return `<button class="step" data-step="${i}">${lab}<span class="st-b"><span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ " + esc(String(nx.legText || "บิน").split(" · ")[0]) : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
   }).join("");
-  return `<div class="map-stats"><b>${Math.round(s.tk)} กม.</b><i>·</i><b>${fmtMin(s.tm)}</b><i>·</i>${s.stops.length} จุด</div><div class="steps">${steps}</div>`;
+  const stat = s.flights
+    ? `<b>✈ ${s.flights} เที่ยวบิน</b><i>·</i><b>~${(Math.round(s.fk / 10) * 10).toLocaleString("en-US")} กม.</b>${s.stops.length ? `<i>·</i>${s.stops.length} จุด` : ""}`
+    : `<b>${Math.round(s.tk)} กม.</b><i>·</i><b>${fmtMin(s.tm)}</b><i>·</i>${s.stops.length} จุด`;
+  return `<div class="map-stats">${stat}</div><div class="steps">${steps}</div>`;
 }
 function flyToStep(i) {
   const pts = sequence(S.days[cur]).filter(p => p.ll), p = pts[i]; if (!p) return;
@@ -228,9 +231,10 @@ function flyToStep(i) {
     return;
   }
   document.querySelectorAll(".step.on").forEach(x => x.classList.remove("on")); if (btn) { btn.classList.add("on"); btn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }
-  document.querySelectorAll(".nmk.on, .mapwrap svg .mk.on").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(".nmk.on, .mapwrap svg .on").forEach(x => x.classList.remove("on"));
   if (flat) {   // ผังเส้นตรง: เน้นหมุดที่เลือก (แตะซ้ำ = ไปที่การ์ด)
-    const g = p.kind === "stop" && document.querySelector(`.mapwrap svg .mk[data-no="${p.no}"]`); if (g) g.classList.add("on");
+    const g = p.kind === "stop" ? document.querySelector(`.mapwrap svg .mk[data-no="${p.no}"]`) : p.kind === "air" ? document.querySelector(`.mapwrap svg .fm-ap[data-code="${CSS.escape(p.code || "")}"]`) : null;
+    if (g) g.classList.add("on");
     return;
   }
   const mk = o.el.querySelector(`.nmk[data-pi="${i}"]`); if (mk) mk.classList.add("on");
@@ -254,16 +258,17 @@ function renderDays() {
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const city = tripCity(), ci = CITIES[city];
   const inCity = !!ci && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
-  const useGL = BM.ok() && !day.flightMap && inCity;
+  const fly = hasFlight(seq), useGL = BM.ok() && !day.flightMap && !fly && inCity;
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
-  const mapNote = useGL ? "" : !seq.length ? "" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
+  const mapNote = useGL || !seq.length ? "" : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
-  const stopsAll = day.points.length, doneN = day.points.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
+  const tickable = day.points.filter(p => !p.kind || p.kind === "stop");   // สนามบิน/ที่พักติ๊กไม่ได้ ไม่นับ
+  const stopsAll = tickable.length, doneN = tickable.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
     <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${prog}</div>
-    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${offlineBarHTML()}` : `<div class="mapwrap flat">${drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${offlineBarHTML()}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
