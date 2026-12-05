@@ -64,10 +64,23 @@ const BM = (() => {
   /* แผนที่ออนไลน์สำรอง (นอกเขตไฟล์ออฟไลน์): OpenFreeMap ฟรี ไม่ต้องใช้คีย์ (© OpenMapTiles · ข้อมูล OpenStreetMap)
      โหลด style เองก่อน ถ้าเน็ตไม่มี/เว็บถูกบล็อก จะแจ้ง onFail ให้หน้าเว็บกลับไปใช้ผังเส้นตรง */
   const webStyleP = {};
+  /* ป้ายชื่อภาษาไทย: ถ้ามีชื่อไทย (name:th) แสดงชื่อไทย + ชื่อท้องถิ่น (จีน) อีกบรรทัด ไม่มีก็ใช้แบบเดิม (อังกฤษ + จีน) */
+  function thaiLabels(st) {
+    (st.layers || []).forEach(l => {
+      const tf = l.layout && l.layout["text-field"];
+      if (l.type !== "symbol" || !tf || !JSON.stringify(tf).includes("name")) return;
+      const sep = JSON.stringify(tf).includes("\\n") ? "\n" : " ";
+      const th = ["get", "name:th"], nl = ["get", "name:nonlatin"];
+      l.layout["text-field"] = ["case", ["has", "name:th"],
+        ["case", ["all", ["has", "name:nonlatin"], ["!=", nl, th]], ["concat", th, sep, nl], th],
+        tf];
+    });
+    return st;
+  }
   function webStyle() {
     const u = "https://tiles.openfreemap.org/styles/" + (dark() ? "dark" : "liberty");
     if (!webStyleP[u]) webStyleP[u] = Promise.race([
-      fetch(u).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }),
+      fetch(u).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(thaiLabels),
       new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))
     ]).catch(e => { delete webStyleP[u]; throw e; });
     return webStyleP[u];
