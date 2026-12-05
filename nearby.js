@@ -25,7 +25,25 @@ function enOf(p) {
 }
 /* ชื่ออังกฤษสำหรับคัดลอก: enOf หรือชื่อที่แสดงถ้าเป็นภาษาอังกฤษอยู่แล้ว */
 function enName(p) { const n = String(p.name || "").split(" · ")[0]; return enOf(p) || (/^[\x20-\x7E]+$/.test(n) ? n : ""); }
-const walkMin =d => Math.max(1, Math.round(d * 1.3 / 4.5 * 60));
+/* รูปจริงของสถานที่ (Wikimedia Commons) แทนไอคอน: แตะรูป = เปิดหน้าไฟล์ (ผู้ถ่าย/สัญญาอนุญาต)
+   ถ้าโหลดรูปไม่ได้ (ออฟไลน์/ถูกบล็อกในจีน) กลับเป็นไอคอนเดิม */
+function placeThumb(zh, icon) {
+  const f = typeof PLACE_IMG !== "undefined" && PLACE_IMG[zh];
+  if (!f) return `<span class="sg-i">${icon}</span>`;
+  const enc = encodeURIComponent(f.replace(/ /g, "_"));
+  return `<a class="sg-ph" data-icon="${esc(icon)}" href="https://commons.wikimedia.org/wiki/File:${enc}" target="_blank" rel="noopener" aria-label="ดูรูปเต็มและผู้ถ่าย"><img class="ph-img" loading="lazy" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/${enc}?width=160"></a>`;
+}
+document.addEventListener("error", e => { const t = e.target; if (t && t.classList && t.classList.contains("ph-img")) t.closest(".sg-ph").classList.add("ph-fail"); }, true);
+/* ไอคอนร้านตามประเภทอาหาร */
+function foodIcon(zh, cu, type) {
+  const s = (zh || "") + " " + (cu || "");
+  const R = [[/奶茶|茶饮|喜茶|奈雪|蜜雪|茶百道|霸王茶姬|bubble_tea/, "🧋"], [/咖啡|星巴克|瑞幸|coffee/, "☕"], [/茶馆|茶楼|茶社|\btea\b/, "🍵"], [/甜品|蛋糕|面包|烘焙|糖水|dessert|cake|bakery|ice_cream/, "🍰"],
+    [/火锅|冒菜|hot_?pot/, "🍲"], [/串串|麻辣烫|钵钵鸡/, "🍢"], [/烧烤|烤肉|烤串|barbecue|bbq/, "🍖"], [/烤鸭|duck/, "🦆"], [/饺子|抄手|馄饨|包子|点心|小笼|生煎|dumpling|dim_sum/, "🥟"],
+    [/面|粉|noodle|ramen/, "🍜"], [/寿司|日料|日本|sushi|japanese/, "🍣"], [/披萨|必胜客|pizza/, "🍕"], [/麦当劳|肯德基|汉堡|德克士|burger|chicken/, "🍔"], [/粥|congee/, "🥣"]];
+  const m = R.find(([re]) => re.test(s));
+  return m ? m[1] : type === "c" ? "☕" : type === "f" ? "🍔" : "🍽️";
+}
+const walkMin = d => Math.max(1, Math.round(d * 1.3 / 4.5 * 60));
 const fmtDist = d => d < 1 ? Math.round(d * 100) * 10 + " ม." : d.toFixed(1) + " กม.";
 function cityAt(ll) { const w = GEO.gcj2wgs(ll); return Object.keys(CITIES).find(k => inBBox(w, CITIES[k].bbox)) || null; }
 
@@ -59,7 +77,7 @@ function nearbyDialog(ll, label, insertAt) {
         <span style="flex:0 0 8px"></span>${[1, 2, 5].map(r => `<button class="sg-tag ${r === R ? "on" : ""}" data-nbr="${r}">${r} กม.</button>`).join("")}</div>
       <div class="sg-list">${rows.length ? rows.map((x, i) => {
         const w = inDay(x.zh) ? "today" : inTrip(x.zh);
-        return `<div class="sg-row"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}</div>`;
+        return `<div class="sg-row">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}</div>`;
       }).join("") : `<p class="mut" style="margin:8px 2px">ไม่พบในระยะ ${R} กม. ลองขยายระยะ</p>`}</div>`;
     $("#nb").onclick = e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();

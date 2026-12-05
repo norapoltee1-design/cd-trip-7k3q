@@ -1,5 +1,5 @@
-const CACHE = "cd-trip-v27";
-const FILES = ["./","index.html","style.css","data.js","cities.js","trips.js","geo.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","basemap.js","metro-ui.js","phrases.js","suggest.js","poi.js","nearby.js","search.js","placeform.js","world.js","flightmap.js","flights.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","fonts/mitr-400-thai.woff2","fonts/mitr-400-latin.woff2","fonts/mitr-500-thai.woff2","fonts/mitr-500-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
+const CACHE = "cd-trip-v28";
+const FILES = ["./","index.html","style.css","data.js","cities.js","trips.js","geo.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","basemap.js","metro-ui.js","phrases.js","suggest.js","poi.js","place-img.js","nearby.js","search.js","placeform.js","world.js","flightmap.js","flights.js","app.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png","fonts/mitr-400-thai.woff2","fonts/mitr-400-latin.woff2","fonts/mitr-500-thai.woff2","fonts/mitr-500-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
 self.addEventListener("install", e => {
   // cache: "reload" = ข้ามแคช HTTP ของเบราว์เซอร์ ป้องกันการเก็บไฟล์รุ่นเก่าไว้ใต้ชื่อแคชใหม่
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));

@@ -113,9 +113,9 @@ async function findPlaces(q, anchor) {
       const hit = word ? isFoodWord && (hitZh(zh) || word.cu.some(c => cu.includes(c)) || (!!word.am && word.am.includes(r[4])))
         : byName(zh) || byName(r[3]) || byName(r[6]);
       if (!hit) return;
-      const t = r[4] === "c" ? "cafe" : "eat";
+      const t = r[4] === "c" ? "cafe" : "eat", fic = foodIcon(zh, cu, r[4]);
       const ct = cuisineTh(cu), lab = FOOD_TYPE[r[4]] + (ct ? " · " + ct : isFoodWord && word.th !== "ร้านอาหาร" && !word.th.includes(FOOD_TYPE[r[4]]) ? " · " + word.th : "");
-      add({ name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: TAGI[t] + " " + lab, tag: t, icon: TAGI[t], ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
+      add({ name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
     });
   }
   // หาตามประเภท = ใกล้สุดก่อน | หาตามชื่อ = ที่เที่ยวแนะนำ > ที่เที่ยว > ร้าน (ร้านสาขา "xx店" มักมีชื่อย่านติดมา)
@@ -161,7 +161,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
   if (!inp) return;
   let seq = 0, timer = null, last = { list: [] };
   const anchor = () => an[sel ? +sel.value : 0] || an[0];
-  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}"><span class="sg-i">${x.icon}</span><div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span><span class="fd-links"><a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a><a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
+  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span><span class="fd-links"><a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a><a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
   const draw = (r, web, loadingWeb) => {
     const q = inp.value.trim(), a = anchor();
     if (!q) { res.innerHTML = ""; onToggle && onToggle(false); return; }
@@ -171,7 +171,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
     res.innerHTML = `${r.word ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
       <div class="sg-list">${all.length ? all.map(row).join("") : `<p class="mut" style="margin:6px 2px">${loadingWeb ? "กำลังค้นออนไลน์…" : "ไม่พบในข้อมูลของแอป ลองค้นใน Amap ด้านล่าง หรือพิมพ์ชื่อจีน"}</p>`}</div>
       <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน Amap รอบจุดนี้ (มีรีวิว/คะแนน)</a>
-      <p class="mut" style="margin:6px 2px 0;font-size:11px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง</p>`;
+      <p class="mut" style="margin:6px 2px 0;font-size:11px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง · รูปที่เที่ยวจาก Wikimedia Commons (แตะรูปเพื่อดูผู้ถ่าย) ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {
     const my = ++seq, q = inp.value.trim(), a = anchor();
