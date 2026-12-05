@@ -1,8 +1,9 @@
-/* รถไฟฟ้า: ค้นเส้นทาง + แผนที่ + สถานีใกล้สถานที่ (ข้อมูลจาก metro-data.js / OSM) */
-const MT = (() => {
+/* รถไฟฟ้า: ค้นเส้นทาง + แผนที่ + สถานีใกล้สถานที่ (ข้อมูลจาก metro-<เมือง>.js / OSM) — สร้างแยกต่อเมือง */
+function makeMT(CITY) {
+  const METRO = METRO_DATA[CITY], CI = CITIES[CITY];
   const HOP = 2.5, XFER = 5;           // นาที: ค่าประมาณเอง ไม่ใช่ตารางเดินรถจริง
   const st = METRO.stations, lines = METRO.lines;
-  const lname = i => "สาย " + lines[i].id;
+  const lname = i => lines[i].n || ("สาย " + lines[i].id);
   const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
   const txt = c => lum(c) > .62 ? "#1c1c1c" : "#fff";
   const lchip = i => `<span class="lchip" style="background:${lines[i].c};color:${txt(lines[i].c)}">${esc(lines[i].id)}</span>`;
@@ -58,12 +59,12 @@ const MT = (() => {
   }
 
   /* ----- แผนที่ ----- */
-  const SC = 1000, LAT0 = 30.66, LNG0 = 104.06, KX = Math.cos(LAT0 * Math.PI / 180);
+  const SC = 1000, LAT0 = CI.center[1], LNG0 = CI.center[0], KX = Math.cos(LAT0 * Math.PI / 180);
   const px = p => [(p[0] - LNG0) * KX * SC, -(p[1] - LAT0) * SC];
   let mv = { cx: 0, cy: 0, w: 240 }, hl = null, hiRoute = null, showTrip = true;
   function mapSVG(svgW, svgH) {
     const pxW = svgW || 360, h = mv.w * (svgH / pxW), x0 = mv.cx - mv.w / 2, y0 = mv.cy - h / 2, u = mv.w / pxW;   // u = หน่วยแผนที่ต่อพิกเซล
-    let s = `<svg id="mtsvg" viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${mv.w.toFixed(2)} ${h.toFixed(2)}" role="img" aria-label="แผนที่รถไฟฟ้าเฉิงตู" style="touch-action:none;display:block;width:100%;height:${svgH}px;background:var(--map);border-radius:16px">`;
+    let s = `<svg id="mtsvg" viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${mv.w.toFixed(2)} ${h.toFixed(2)}" role="img" aria-label="แผนที่รถไฟฟ้า${CI.th}" style="touch-action:none;display:block;width:100%;height:${svgH}px;background:var(--map);border-radius:16px">`;
     lines.forEach((L, li) => {
       const dim = hl != null && hl !== li || (hiRoute && hl == null);
       (METRO.ways[L.id] || []).forEach(w => {
@@ -217,7 +218,7 @@ const MT = (() => {
   function render() {
     const opts = st.map(s => `<option value="${esc(s.z)}">${esc(s.e || "")}</option>`).join("");
     document.getElementById("v-metro").innerHTML = `
-    <div class="card"><div class="panel"><h3>ค้นเส้นทางรถไฟฟ้า</h3>
+    <div class="card"><div class="panel"><h3>ค้นเส้นทางรถไฟฟ้า${CI.th} <span class="mut" style="font-weight:400">${lines.length} สาย · ${st.length} สถานี</span></h3>
       <input class="fld" id="mt-from" list="mt-dl" placeholder="ต้นทาง (พิมพ์ชื่อสถานี จีนหรืออังกฤษ)" autocomplete="off">
       <input class="fld" id="mt-to" list="mt-dl" placeholder="ปลายทาง" autocomplete="off"><datalist id="mt-dl">${opts}</datalist>
       <div class="acts"><button class="btn primary" id="mt-go" style="--c:var(--accent)">ค้นเส้นทาง</button><button class="btn" id="mt-sw">สลับ</button><button class="btn ghost" id="mt-hotel">จากที่พัก</button></div>
@@ -228,7 +229,7 @@ const MT = (() => {
       <label class="chk" style="border:0;min-height:36px"><input type="checkbox" id="mt-trip" ${showTrip ? "checked" : ""}><span>แสดงสถานที่ในทริป (จุดสีตามวัน, H = ที่พัก)</span></label>
       <div id="mtsel"></div>
       <p class="mut" style="margin:6px 0 0;font-size:12px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
-    if (BM.ok()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420 }, initGL); updateGL(); refreshOfflineBars(); }
+    if (BM.ok()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420, city: CITY }, initGL); updateGL(); refreshOfflineBars(); }
     else { svgRedraw(); bindMap(); }
     renderSel();
     const getV = id => stByText(document.getElementById(id).value);
@@ -254,7 +255,14 @@ const MT = (() => {
     if (n.d > 2) return `<div class="metro-line"><span class="mdot"></span><span>สถานีรถไฟฟ้าใกล้สุดอยู่ไกล (${esc(n.s.e || n.s.z)} ${d}) ใช้แท็กซี่จะสะดวกกว่า</span></div>`;
     return `<div class="metro-line"><span class="mdot"></span><span>🚇 ใกล้สุด <b>${esc(n.s.z)}</b> ${esc(n.s.e || "")} ${n.s.l.map(lchip).join(" ")} ห่าง ${d} <span class="status unknown">ระยะเส้นตรง ไม่รวมทางออก</span></span></div>`;
   }
-  return { render, planTo, hintHTML, nearest };
-})();
-function renderMetro() { MT.render(); }
-function metroHintFor() { return null; }
+  return { render, planTo, hintHTML, nearest, city: CITY };
+}
+/* ตัวรถไฟฟ้าของเมืองในทริปที่เปิดอยู่ (สร้างใหม่เมื่อเปลี่ยนเมือง) */
+let _mt = null;
+const MT_NONE = {
+  city: null, hintHTML: () => "", nearest: () => null,
+  planTo: () => toast("ทริปนี้ยังไม่มีข้อมูลรถไฟฟ้า"),
+  render: () => { document.getElementById("v-metro").innerHTML = `<div class="card"><div class="panel"><h3>ยังไม่มีข้อมูลรถไฟฟ้าของเมืองนี้</h3><p class="mut" style="margin:0">ตอนนี้มีแผนที่ถนนออฟไลน์และรถไฟฟ้าของ ${esc(cityNames())} ถ้าทริปนี้ไปเมืองเหล่านี้ ให้แก้เมืองของทริปที่ "☰ ทริปทั้งหมด" แล้วกด "แก้ไข"</p></div></div>`; }
+};
+function M() { const c = tripCity(); if (!METRO_DATA[c] || !CITIES[c]) return MT_NONE; if (!_mt || _mt.city !== c) _mt = makeMT(c); return _mt; }
+function renderMetro() { M().render(); }

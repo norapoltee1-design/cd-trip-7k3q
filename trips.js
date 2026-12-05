@@ -47,7 +47,7 @@ if (!ALL || !Array.isArray(ALL.trips) || !ALL.trips.length) {
 const activeTrip = () => ALL.trips.find(t => t.id === ALL.active) || ALL.trips[0];
 const cityOf = t => t.city || (t.seed ? "chengdu" : "other");
 const tripCity = () => cityOf(activeTrip());
-const CITY_LABEL = { chengdu: "เฉิงตู (มีแผนที่ถนนและรถไฟฟ้า)", other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" };
+const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + " (มีแผนที่ถนนและรถไฟฟ้า)"])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
 let S = normalize(activeTrip().data);
 let storageOK = true;
 function save() { try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } }
@@ -73,12 +73,12 @@ function renderTrips() {
     const di = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - parseISO(t.start)) / 86400000);
     const st = di < 0 ? `อีก ${-di} วันออกเดินทาง` : di < t.data.days.length ? `กำลังเดินทาง · DAY ${di + 1}` : "จบแล้ว";
     return `<div class="card tripcard ${on ? "on" : ""}"><div class="panel"><div class="top-row"><span class="name" style="font-size:18px">${esc(t.name)}</span>${on ? `<span class="tag see">เปิดอยู่</span>` : ""}</div>
-      <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${cityOf(t) === "chengdu" ? "เฉิงตู" : "เมืองอื่น"}</div>
+      <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${CITIES[cityOf(t)] ? CITIES[cityOf(t)].th : "เมืองอื่น"}</div>
       <div class="acts" style="margin-top:10px"><button class="btn primary" data-t="open" data-id="${t.id}" style="--c:var(--accent)">เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button><button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button></div></div></div>`;
   }).join("");
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${cards}
     <button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center;margin-top:6px">+ สร้างทริปใหม่</button>
-    <p class="mut" style="margin:12px 4px 0;font-size:12px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าและแผนที่ถนนออฟไลน์ตอนนี้มีเฉพาะเฉิงตู ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
+    <p class="mut" style="margin:12px 4px 0;font-size:12px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าและแผนที่ถนนออฟไลน์มีของ ${esc(cityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
 }
 function openTrip(id) {
   ALL.active = id; save(); setActiveData(activeTrip().data);

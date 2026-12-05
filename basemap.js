@@ -1,34 +1,34 @@
-/* แผนที่ถนนออฟไลน์: MapLibre GL + PMTiles (ข้อมูล © OpenStreetMap contributors, ไทล์จาก Protomaps)
-   - ไฟล์ไทล์ chengdu.pmtiles ตัดมาเฉพาะเฉิงตู (zoom 0-15)
+/* แผนที่ถนนออฟไลน์หลายเมือง: MapLibre GL + PMTiles (ข้อมูล © OpenStreetMap contributors, ไทล์จาก Protomaps)
+   - แต่ละเมืองมีไฟล์ <เมือง>.pmtiles (zoom 0-15) ดาวน์โหลดเก็บแยกเมืองได้
    - ไม่มีป้ายชื่อถนนบนแผนที่ เพราะต้องใช้ไฟล์ฟอนต์จีนขนาดใหญ่ ป้ายชื่อทั้งหมดมาจากสถานที่/สถานีของเรา */
 const BM = (() => {
-  const FILE = "chengdu.pmtiles", CACHE = "cd-map-v1";
+  const CACHE = "cd-map-v1";
   const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
   const ok = () => webgl && !!window.maplibregl && !!window.pmtiles;
-  let setupP = null, offline = false, proto = null;
-  const inst = {};
+  let setupP = null, proto = null;
+  const offlineAdded = new Set(), inst = {};
 
-  async function loadOffline() {
+  async function loadOffline(file) {
     try {
       if (!("caches" in window)) return null;
-      const c = await caches.open(CACHE), r = await c.match(FILE);
-      if (!r) return null;
-      return new File([await r.blob()], FILE);
+      const c = await caches.open(CACHE), r = await c.match(file);
+      return r ? new File([await r.blob()], file) : null;
     } catch (e) { return null; }
   }
   function setup() {
-    if (setupP) return setupP;
-    setupP = (async () => {
-      const protocol = proto = new pmtiles.Protocol();
-      maplibregl.addProtocol("pmtiles", protocol.tilev4);
-      const f = await loadOffline();
-      if (f) { offline = true; protocol.add(new pmtiles.PMTiles(new pmtiles.FileSource(f))); }
-    })();
+    if (!setupP) setupP = (async () => { proto = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", proto.tilev4); })();
     return setupP;
+  }
+  async function ensureOffline(file) {   // ถ้าเคยดาวน์โหลดไว้ ให้ใช้ไฟล์ในเครื่องแทนเน็ต
+    await setup();
+    if (offlineAdded.has(file)) return true;
+    const f = await loadOffline(file);
+    if (f) { proto.add(new pmtiles.PMTiles(new pmtiles.FileSource(f))); offlineAdded.add(file); return true; }
+    return false;
   }
 
   const dark = () => { const t = document.documentElement.dataset.theme; return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches); };
-  function style() {
+  function style(file) {
     const d = dark();
     const c = d
       ? { bg: "#1c1914", earth: "#25211a", green: "#25382a", other: "#2d2820", water: "#1d3447", bld: "#312b22", cas: "#15120e", minor: "#4a4236", med: "#5b5244", maj: "#7a6a4a", hwy: "#9a7d3a", path: "#6b6252", rail: "#6b6252" }
@@ -38,7 +38,7 @@ const BM = (() => {
     const L = (id, type, sl, paint, filter) => Object.assign({ id, type, source: src, "source-layer": sl, paint }, filter ? { filter } : {});
     return {
       version: 8,
-      sources: { p: { type: "vector", url: "pmtiles://" + FILE, attribution: "© OpenStreetMap contributors · Protomaps" } },
+      sources: { p: { type: "vector", url: "pmtiles://" + file, attribution: "© OpenStreetMap contributors · Protomaps" } },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": c.bg } },
         L("earth", "fill", "earth", { "fill-color": c.earth }),
@@ -61,16 +61,21 @@ const BM = (() => {
     };
   }
 
-  /* สร้าง/ผูกแผนที่แบบถาวรต่อ key (ย้าย element กลับเข้าหน้าเมื่อ render ใหม่) */
+  /* สร้าง/ผูกแผนที่แบบถาวรต่อ key (ย้าย element กลับเข้าหน้าเมื่อ render ใหม่) ถ้าเมืองเปลี่ยนจะสร้างแผนที่ใหม่ */
   function attach(key, placeholder, opts, init) {
     if (!ok() || !placeholder) return false;
+    const city = (opts && opts.city) || "chengdu", ci = CITIES[city];
+    if (!ci) return false;
     let o = inst[key];
+    if (o && o.city !== city) { try { o.markers.forEach(x => x.remove()); o.map && o.map.remove(); } catch (e) {} delete inst[key]; o = null; }
     if (!o) {
       const el = document.createElement("div");
       el.className = "bmap"; el.style.height = (opts && opts.height || 420) + "px";
-      o = inst[key] = { el, map: null, loaded: false, onLoad: [], markers: [] };
-      setup().then(() => {
-        const m = new maplibregl.Map({ container: el, style: style(), center: [104.06, 30.66], zoom: 11.6, minZoom: 8, maxZoom: 17.5, maxBounds: [[103.6, 30.35], [104.5, 31.0]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+      o = inst[key] = { el, city, map: null, loaded: false, onLoad: [], markers: [] };
+      ensureOffline(ci.file).then(() => {
+        if (inst[key] !== o) return;
+        const b = ci.bbox, pad = .15;
+        const m = new maplibregl.Map({ container: el, style: style(ci.file), center: ci.center, zoom: ci.zoom, minZoom: 8, maxZoom: 17.5, maxBounds: [[b[0] - pad, b[1] - pad], [b[2] + pad, b[3] + pad]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
         m.touchZoomRotate.disableRotation();
         o.map = m;
         m.on("load", () => { o.loaded = true; init && init(o); o.onLoad.forEach(f => f(o)); o.onLoad = []; });
@@ -84,45 +89,44 @@ const BM = (() => {
   const whenReady = (key, f) => { const o = inst[key]; if (!o) return; if (o.loaded) f(o); else o.onLoad.push(f); };
   function resizeAll() { Object.values(inst).forEach(o => o.map && setTimeout(() => o.map.resize(), 30)); }
 
-  /* ดาวน์โหลดไฟล์แผนที่เก็บไว้ใช้ออฟไลน์ */
-  async function download(onProgress) {
-    const r = await fetch(FILE, { cache: "no-store" });
+  /* ดาวน์โหลดไฟล์แผนที่ของเมืองเก็บไว้ใช้ออฟไลน์ */
+  async function download(city, onProgress) {
+    const file = CITIES[city].file;
+    const r = await fetch(file, { cache: "no-store" });
     if (!r.ok) throw new Error("http " + r.status);
     const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress && onProgress(got, total); }
     const blob = new Blob(parts, { type: "application/octet-stream" });
     const c = await caches.open(CACHE);
-    await c.put(FILE, new Response(blob, { status: 200, headers: { "content-type": "application/octet-stream", "content-length": String(blob.size) } }));
+    await c.put(file, new Response(blob, { status: 200, headers: { "content-type": "application/octet-stream", "content-length": String(blob.size) } }));
+    await ensureOffline(file);
     return blob.size;
   }
-  async function useOfflineNow() {   // หลังดาวน์โหลดเสร็จ ใช้ไฟล์ในเครื่องทันทีโดยไม่ต้องรีโหลด
-    const f = await loadOffline();
-    if (f && proto) { proto.add(new pmtiles.PMTiles(new pmtiles.FileSource(f))); offline = true; }
-  }
-  async function isCached() { try { const c = await caches.open(CACHE); return !!(await c.match(FILE)); } catch (e) { return false; } }
-  async function remove() { try { await caches.delete(CACHE); } catch (e) {} }
+  async function isCached(city) { try { const c = await caches.open(CACHE); return !!(await c.match(CITIES[city].file)); } catch (e) { return false; } }
+  async function remove(city) { try { const c = await caches.open(CACHE); await c.delete(CITIES[city].file); } catch (e) {} }
 
-  return { ok, attach, get, whenReady, resizeAll, download, useOfflineNow, isCached, remove, isOfflineLoaded: () => offline };
+  return { ok, attach, get, whenReady, resizeAll, download, isCached, remove, isOfflineLoaded: f => offlineAdded.has(f) };
 })();
 
-/* แถบดาวน์โหลดแผนที่ออฟไลน์ (ใช้ซ้ำในหลายแท็บ) */
+/* แถบดาวน์โหลดแผนที่ออฟไลน์ของเมืองในทริปที่เปิดอยู่ (ใช้ซ้ำในหลายแท็บ) */
 function offlineBarHTML() { return `<div class="offbar" data-offbar><span class="off-t">กำลังตรวจสถานะแผนที่ออฟไลน์…</span></div>`; }
 async function refreshOfflineBars() {
-  const cached = await BM.isCached();
+  const city = tripCity(), ci = CITIES[city]; if (!ci) return;
+  const cached = await BM.isCached(city);
   document.querySelectorAll("[data-offbar]").forEach(b => {
     b.innerHTML = cached
-      ? `<span class="off-t">✓ แผนที่ถนนพร้อมใช้ออฟไลน์ (เฉิงตูและรอบเมือง)</span><button class="btn sm ghost" data-off="rm">ลบ</button>`
-      : `<span class="off-t">แผนที่ถนนต้องใช้เน็ตจนกว่าจะดาวน์โหลดเก็บไว้ (~17 MB)</span><button class="btn sm primary" style="--c:var(--accent)" data-off="dl">ดาวน์โหลดออฟไลน์</button>`;
+      ? `<span class="off-t">✓ แผนที่ถนน${ci.th}พร้อมใช้ออฟไลน์</span><button class="btn sm ghost" data-off="rm">ลบ</button>`
+      : `<span class="off-t">แผนที่ถนน${ci.th}ต้องใช้เน็ตจนกว่าจะดาวน์โหลดเก็บไว้ (~${ci.mb} MB)</span><button class="btn sm primary" style="--c:var(--accent)" data-off="dl">ดาวน์โหลดออฟไลน์</button>`;
   });
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-off]"); if (!b) return;
-  if (b.dataset.off === "rm") { await BM.remove(); toast("ลบแผนที่ออฟไลน์แล้ว (รีโหลดแอปหนึ่งครั้ง)"); refreshOfflineBars(); return; }
-  document.querySelectorAll("[data-offbar]").forEach(x => x.innerHTML = `<span class="off-t" id="off-prog">กำลังดาวน์โหลด 0%</span>`);
+  const city = tripCity(); if (!CITIES[city]) return;
+  if (b.dataset.off === "rm") { await BM.remove(city); toast("ลบแผนที่ออฟไลน์แล้ว (รีโหลดแอปหนึ่งครั้ง)"); refreshOfflineBars(); return; }
+  document.querySelectorAll("[data-offbar]").forEach(x => x.innerHTML = `<span class="off-t" data-offprog>กำลังดาวน์โหลด 0%</span>`);
   try {
-    await BM.download((g, t) => { const p = t ? Math.round(g / t * 100) + "%" : (g / 1048576).toFixed(1) + " MB"; document.querySelectorAll("#off-prog").forEach(x => x.textContent = "กำลังดาวน์โหลด " + p); });
-    await BM.useOfflineNow();
-    toast("ดาวน์โหลดแล้ว แผนที่ใช้ออฟไลน์ได้");
+    await BM.download(city, (g, t) => { const p = t ? Math.round(g / t * 100) + "%" : (g / 1048576).toFixed(1) + " MB"; document.querySelectorAll("[data-offprog]").forEach(x => x.textContent = "กำลังดาวน์โหลด " + p); });
+    toast("ดาวน์โหลดแล้ว แผนที่" + CITIES[city].th + "ใช้ออฟไลน์ได้");
   } catch (err) { toast("ดาวน์โหลดไม่สำเร็จ ลองใหม่ตอนมีเน็ต"); }
   refreshOfflineBars();
 });
