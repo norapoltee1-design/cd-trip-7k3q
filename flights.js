@@ -161,9 +161,20 @@ function flightCardHTML(f, i) {
 }
 const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:12px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
 function flightsForDay(i) { const iso = tripISO(i); return S.flights.map((f, k) => ({ f, k })).filter(x => x.f.date === iso).sort((a, b) => flSort(a.f, b.f)); }
-function dayFlightsHTML(i) {
+/* แผนที่บินแบบย่อจากการ์ดไฟลต์ของวัน (ใช้กับวันที่แผนที่หลักเป็นแผนที่ถนน เช่น เที่ยวในเมืองแล้วบินออกตอนเย็น) */
+function dayFlightMapHTML(i) {
+  const fl = flightsForDay(i).map(x => x.f).filter(f => apLL(f.from) && apLL(f.to)); if (!fl.length) return "";
+  const seq = [];
+  fl.forEach(f => {
+    const last = seq[seq.length - 1];
+    if (!last || last.code !== f.from) seq.push({ kind: "air", code: f.from, name: apName(f.from), ll: apLL(f.from) });
+    seq.push({ kind: "air", code: f.to, name: apName(f.to), ll: apLL(f.to), leg: "flight", legText: f.no || "" });
+  });
+  return `<div class="mapwrap flat fl-map">${flightMapSVG(S.days[i], seq, false)}</div>`;
+}
+function dayFlightsHTML(i, withMap) {
   const list = flightsForDay(i); if (!list.length) return "";
-  return `<div class="section-title">เที่ยวบินวันนี้</div>${list.map(x => flightCardHTML(x.f, x.k)).join("")}${FL_NOTE}`;
+  return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${list.map(x => flightCardHTML(x.f, x.k)).join("")}${FL_NOTE}`;
 }
 function flightsSectionHTML() {
   const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f));

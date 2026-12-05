@@ -285,7 +285,7 @@ function renderDays() {
       <button class="btn" id="b-add">+ เพิ่มสถานที่</button>
     </div></div>
     ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
-    ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur))}
+    ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur, !fly && !day.flightMap))}
     <ul class="list">${items}</ul>${extras}
     <div class="section-title">โน้ตของวันนี้</div>
     <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;

@@ -107,6 +107,7 @@ main{padding:6px 14px 16px;max-width:760px;margin:0 auto}
 .fl-grid label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);min-width:0}
 .fl-grid .fld{margin:0;min-width:0}
 .fl-pick{margin:0 0 12px;padding:10px;border-radius:16px;background:var(--surface-2)}
+.fl-map{margin:0 0 10px}
 .fl-how{margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5}
 /* แผนที่วันบิน */
 .fm-sea{fill:var(--sea)}
