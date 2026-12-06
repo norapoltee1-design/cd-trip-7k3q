@@ -502,3 +502,48 @@ span.tmini{cursor:default}
 .leg-opt{display:flex;flex-direction:column;gap:2px;width:100%;margin:0 0 8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .leg-opt.on{border-color:var(--accent);background:var(--accent-2)}.lo-h{font-weight:500}.lo-t{font-size:13px;color:var(--muted)}.lo-d{margin-top:4px;font-size:13.5px}
 .mt-step{margin:3px 0;line-height:1.6}.mt-step .lchip{display:inline-block;min-width:22px;padding:0 6px;border-radius:6px;color:#fff;font-size:12px;font-weight:600;text-align:center}
+
+/* ===== ขนาดสำหรับมือถือ: ย่อทุกอย่างให้เห็นแผนทั้งวันในจอเดียว ===== */
+@media (max-width:640px){
+  .hero{padding:calc(env(safe-area-inset-top) + 10px) 14px 8px}
+  .hero .kicker{font-size:12px}
+  .hero h1{font-size:20px;margin:2px 0 0}.hero h1:after{font-size:16px}
+  .hero .sub{margin-top:4px;padding:2px 10px;font-size:12px}
+  .stats{margin-top:6px;gap:4px}.stat{padding:1px 8px;font-size:11px}
+  .hero-btn{min-height:32px;padding:0 10px;font-size:12px;top:calc(env(safe-area-inset-top) + 8px)}
+  .subnav{padding:2px 14px 6px;gap:4px}.subnav button{min-height:32px;padding:0 10px;font-size:13px}
+  .chips{padding:6px 14px;gap:6px}.chip{min-height:36px;padding:3px 10px}.chip .d{font-size:13px}.chip .t{font-size:10px;max-width:100px}
+  .day-head{padding:10px 12px 2px}
+  .day-head .no{padding:1px 8px;font-size:11px}
+  .day-head h2{margin:4px 0 0;font-size:18px}
+  .day-head p{margin:0 0 6px;font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sumcnt{margin:4px 0 4px;font-size:12px}
+  .hol-box{gap:4px;margin:0 0 6px}.hol-chip{padding:3px 8px;font-size:12px;border-radius:9px}
+  .dayclock{margin:0 0 6px;padding:6px 10px;font-size:13px;border-radius:12px}.dayclock .mut{display:none}
+  .prog{margin:0 0 6px;gap:4px;font-size:11px}.prog-bar{height:5px}
+  #v-days .mapbox .bmap{height:300px!important;min-height:0!important}
+  .offbar{margin:6px 0 0;padding:5px 10px;font-size:12px;border-radius:12px}.offbar .btn{min-height:32px}
+  .mapbox>p.mut{font-size:10.5px;line-height:1.4;margin:4px 2px}
+  .toolbar{gap:6px;padding:8px 12px 10px}
+  .toolbar .btn{min-height:34px;padding:0 10px;font-size:12.5px;border-radius:11px}.toolbar .btn svg{width:14px;height:14px}
+  .list{margin-top:8px;gap:5px}
+  .stop{padding:7px 8px;gap:8px;border-radius:14px}
+  .stop[data-pi]{padding-right:24px}
+  .drag{width:22px;height:34px;right:0;top:50%;margin-top:-17px;font-size:16px}
+  .badge{width:28px;height:28px;font-size:13px;align-self:center}
+  .badge.hotel,.badge.air{border-radius:9px}.badge.air{width:34px;font-size:10px}
+  .stop .stop-head{gap:5px}
+  .stop .stop-head .name-tog .name{font-size:14px;line-height:1.25}
+  .stop .name-tog .tag{font-size:10.5px;padding:0 6px}
+  .stop .stop-head .tog-i{display:none}
+  .fab{min-height:40px;padding:0 14px;font-size:13px;right:12px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px)}
+  .stop .cn{font-size:11.5px}
+  .tmini{min-width:42px;min-height:36px;padding:2px 3px;border-radius:9px}.tmini b{font-size:12.5px}.tmini i{font-size:10px}
+  .stop .acts{gap:3px}
+  .stop .acts .go{min-height:36px;width:48px;padding:2px 1px;border-radius:10px;font-size:9.5px}
+  .stop .stop-head .acts .go .gi{font-size:13px}
+  .stop .acts .more-btn{min-height:36px;min-width:24px;width:24px;border-radius:9px;font-size:15px}
+  .leg{margin:-1px 0 -1px 18px;padding-left:12px;min-height:0;font-size:11.5px}
+  .leg-btn{padding:3px 8px;gap:6px;font-size:11.5px;border-radius:9px}
+  .leg-btn .lg-i{font-size:13px}.leg-btn .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}.leg-btn .lg-e{font-size:11px}
+}
