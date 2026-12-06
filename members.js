@@ -33,24 +33,27 @@ function renderAI() {
       <div class="ai-line">${st ? `🌅 ขึ้น ${mm2(st.rise)} · แสงเช้าสวย ${mm2(st.rise)}–${mm2(st.rise + 60)} · 🌇 แสงเย็น ${mm2(st.set - 60)}–${mm2(st.set)} · ตก ${mm2(st.set)}` : "ไม่มีข้อมูลเวลาแสงของเมืองนี้"}</div>
       <div class="ai-line">${typeof wxIcon === "function" && wxIcon(di) ? "อากาศ " + wxIcon(di) + " · " : ""}${d.points.length} จุด${cr ? ` · <span class="hol-chip c${cr.lv}" style="display:inline-block;padding:1px 8px">👥 ${esc(cr.txt.replace(/^🇨🇳 /, ""))}</span>` : ""}</div></div>`;
   }).join("");
-  el.innerHTML = `<div class="page-h" style="padding-top:4px"><h1 style="font-size:22px">✨ AI & สมาชิก</h1><p class="mut">ส่วนที่มี ⏳ กำลังเตรียมเปิดใช้ ส่วนที่มี ✅ ใช้ได้แล้วในเครื่อง</p></div>
+  el.innerHTML = `<div class="page-h" style="padding-top:4px"><h1 style="font-size:22px">✨ AI & สมาชิก</h1><p class="mut">ไม่มีค่าใช้จ่ายเพิ่ม · ส่วนที่มี ⏳ กำลังเตรียมเปิดใช้</p></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🤖 AI จัดเวลาและเส้นทาง</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">AI จัดลำดับสถานที่ให้เดินทางสะดวก วางจุดถ่ายรูปช่วงแสงสวย เลี่ยงช่วงคนเยอะ แนะนำเวลาอยู่แต่ละที่ และย้ายที่ข้ามวันได้ถ้าคุ้มกว่า ดูแผนก่อนแล้วค่อยกดใช้</p>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">จัดลำดับสถานที่ของแต่ละวันให้เดินทางน้อยที่สุด วางร้านอาหารให้ตรงมื้อกลางวัน/เย็น เคารพเวลานัด บอกช่วงแสงเย็นสวยและวันคนเยอะ ดูแผนก่อนแล้วค่อยกดใช้ · คำนวณในเครื่อง ใช้ได้ทันทีแม้ไม่มีเน็ต</p>
     <label class="flab">สไตล์ทริปของคุณ</label>
     <div class="ai-tags">${AI_PREFS.map(([k, l]) => `<button class="${p.tags.includes(k) ? "on" : ""}" data-aitag="${k}">${l}</button>`).join("")}</div>
     <label class="flab">จังหวะ</label><div class="ai-tags">${[["slow", "สบายๆ"], ["normal", "ปกติ"], ["fast", "แน่นๆ"]].map(([k, l]) => `<button class="${p.pace === k ? "on" : ""}" data-aipace="${k}">${l}</button>`).join("")}</div>
-    <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai-plan" style="--c:var(--accent)">🤖 ให้ AI จัดแผนทริปนี้</button>${AI_UNDO ? `<button class="btn" id="ai-undo">↩ ย้อนเป็นแผนเดิม</button>` : ""}</div>
-    <p class="mut" style="font-size:12px;margin:6px 0 0">ส่งชื่อสถานที่ วันที่ และเมืองของทริปไปให้ AI (Claude ของ Anthropic) ประมวลผล ไม่ส่งอีเมลหรือข้อมูลส่วนตัว · ต้องเข้าสู่ระบบ · จำกัดจำนวนครั้งต่อวัน/เดือน</p>
+    <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai-plan" style="--c:var(--accent)">🤖 จัดแผนทริปนี้อัตโนมัติ</button>${AI_UNDO ? `<button class="btn" id="ai-undo">↩ ย้อนเป็นแผนเดิม</button>` : ""}</div>
     <h3>✅ ข้อมูลที่ AI จะใช้ (ดูได้แล้วตอนนี้)</h3>
     <p class="mut" style="font-size:12.5px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
     ${days}</div></div>
   <div class="card"><div class="panel">
-    <h3 style="margin-top:0">🎬 อ่านรีวิวจาก TikTok / 小红书</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">วางลิงก์พร้อมข้อความใต้คลิปหรือในโพสต์ที่คุณอ่าน แอปจะหาชื่อสถานที่ที่รู้จักในข้อความให้ แล้วเพิ่มเข้าแผนได้ (แอปไม่ได้ดึงข้อมูลจากลิงก์เอง)</p>
-    <textarea class="note-box" id="tk-t" placeholder="วางลิงก์ + ข้อความรีวิว เช่น 成都必去：宽窄巷子、锦里、大熊猫基地…"></textarea>
-    <div class="acts" style="margin-top:8px"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อสถานที่ในข้อความ</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
-    <div id="tk-out"></div></div></div>
+    <h3 style="margin-top:0">🎬 อ่านรีวิวและคลิปเที่ยวจีน</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / 小红书) หรืออัปโหลดคลิปที่ถ่ายเอง แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้ (แอปไม่ได้ดึงข้อมูลจากลิงก์เอง)</p>
+    <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว เช่น 成都必去：宽窄巷子、锦里、大熊猫基地…"></textarea>
+    <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
+    <div id="tk-out"></div>
+    <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
+    <p class="mut" style="font-size:12px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
+    <div class="flab" style="margin-top:10px">งานที่ส่งให้ AI</div>
+    <div id="aiq-jobs"><p class="mut" style="font-size:13px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
     <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า แท็กซี่ ในแอปโดยไม่ต้องสลับไป Amap ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
@@ -102,7 +105,9 @@ function bindAI() {
   document.querySelectorAll("[data-aipace]").forEach(b => b.onclick = () => { p.pace = b.dataset.aipace; save(); renderAI(); });
   g("ai-plan").onclick = aiPlanStart;
   if (g("ai-undo")) g("ai-undo").onclick = aiUndo;
-  g("tk-ai").onclick = () => aiReviewStart(g("tk-t").value.trim());
+  g("tk-ai").onclick = () => { const t = g("tk-t").value.trim(); if (t.length < 4) return toast("วางข้อความรีวิวก่อน"); aiqSend("text", t.slice(0, 6000)); };
+  g("aiq-file").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("clip", f); };
+  aiqRefresh();
   g("nv-soon").onclick = () => soonDialog("🧭 นำทางในแอป", "จะเปิดใช้หลังเชื่อมต่อ API เส้นทางของ Amap (กำลังติดต่อ Alibaba Cloud) ระหว่างนี้กด \"พาไปเลย\" ที่การ์ดสถานที่เพื่อเปิดแอป Amap หรือใช้รถไฟฟ้าในแอปได้");
   g("am-soon").onclick = () => soonDialog("🔎 ค้นจาก Amap", "จะเปิดใช้หลังเชื่อมต่อ API ค้นหาสถานที่ของ Amap ระหว่างนี้ในหน้าเพิ่มสถานที่ มีปุ่ม \"ค้นใน Amap\" ที่เปิดแอป Amap ค้นให้");
   g("am-local").onclick = () => { show("days"); placeForm(null); };
@@ -122,103 +127,111 @@ document.addEventListener("click", e => {
   soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · แท็กซี่ราว ${taxi} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ Amap ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป Amap`);
 });
 
-/* ===== AI จริง: Claude ผ่าน Supabase Edge Function "ai" (supabase/functions/ai) =====
-   คีย์ Anthropic อยู่ที่เซิร์ฟเวอร์เท่านั้น แอปส่งแค่โทเคนล็อกอิน + ข้อมูลทริป/ข้อความที่ผู้ใช้วาง
-   เซิร์ฟเวอร์นับโควตาต่อบัญชี (supabase/ai.sql) */
-const AI_ERR = {
-  sign_in: "ต้องเข้าสู่ระบบบัญชีออนไลน์ก่อน (แท็บบัญชี)",
-  quota_day: "วันนี้ใช้ AI ครบโควตาแล้ว ลองใหม่พรุ่งนี้",
-  quota_month: "เดือนนี้ใช้ AI ครบโควตาแล้ว",
-  not_configured: "ระบบ AI ยังไม่ได้ตั้งค่าที่เซิร์ฟเวอร์ (ยังไม่ได้ใส่คีย์ AI)",
-  not_deployed: "ยังไม่ได้ติดตั้งระบบ AI ที่เซิร์ฟเวอร์",
-  quota_check: "ระบบนับโควตายังไม่พร้อม (ยังไม่ได้รัน ai.sql)",
-  busy: "AI มีคนใช้เยอะ ลองใหม่อีกสักครู่",
-  refusal: "AI ไม่รับคำขอนี้ ลองแก้ข้อความแล้วส่งใหม่",
-  too_long: "ข้อมูลยาวเกินไป ลองแบ่งให้สั้นลง",
-  too_few_places: "ต้องมีสถานที่ในทริปอย่างน้อย 2 ที่",
-  empty_text: "วางข้อความรีวิวก่อน",
-  net: "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต (ในจีนอาจต้องใช้ eSIM/VPN)",
-  timeout: "AI ใช้เวลานานเกินไป ลองใหม่อีกครั้ง"
-};
-const aiErrText = c => AI_ERR[c] || "AI ทำงานไม่สำเร็จ (" + c + ")";
-async function aiCall(payload) {
-  if (!cloudOn() || !ACCT || ACCT.demo) throw { code: "sign_in" };
-  let tok; try { tok = await acctToken(); } catch (e) { throw { code: e && e.net ? "net" : "sign_in" }; }
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 170000);
-  let r;
-  try {
-    r = await fetch(CFG.supabaseUrl.replace(/\/$/, "") + "/functions/v1/ai", {
-      method: "POST", signal: ctl.signal,
-      headers: { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-  } catch (e) { throw { code: e && e.name === "AbortError" ? "timeout" : "net" }; }
-  finally { clearTimeout(t); }
-  let j = null; try { j = await r.json(); } catch (e) { }
-  if (r.status === 404) throw { code: "not_deployed" };
-  if (!r.ok || !j || !j.ok) throw { code: (j && j.error) || (r.status === 401 ? "sign_in" : "http_" + r.status) };
-  return j;
-}
-function aiWait(title, sub) {
-  dlg(`<h3 style="margin-top:0">${title}</h3><div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${sub}</span></div><p class="mut" style="font-size:12.5px;margin:10px 0 0">ปิดหน้าต่างนี้ได้ ผลจะขึ้นเมื่อเสร็จ</p>`);
-}
-function aiFail(title, e) {
-  const c = (e && e.code) || "ai_failed";
-  dlg(`<h3 style="margin-top:0">${title}</h3><p style="line-height:1.6;margin:0 0 12px">${esc(aiErrText(c))}</p><div class="acts">${c === "sign_in" ? `<button class="btn primary" id="ai-go-acct" style="--c:var(--accent)">ไปหน้าบัญชี</button>` : ""}<button class="btn" id="ai-x">ปิด</button></div>`);
-  const d = document.getElementById("dlg");
-  document.getElementById("ai-x").onclick = () => d.close();
-  const ga = document.getElementById("ai-go-acct"); if (ga) ga.onclick = () => { d.close(); show("acct"); };
-}
-const aiLeftText = l => l && l.day_left != null ? `เหลือใช้วันนี้ ${l.day_left} ครั้ง · เดือนนี้ ${l.month_left} ครั้ง` : "";
+/* ===== AI ของ Wanla (ไม่เสียค่า API) =====
+   1) จัดแผนอัตโนมัติ: คำนวณในเครื่องทันที (ลดเวลาเดินทาง วางมื้ออาหารให้ตรงเวลา เคารพเวลานัด) ไม่ส่งข้อมูลออก
+   2) อ่านรีวิว/คลิป: ส่งเข้าคิวบน Supabase ให้ AI บนคอมของผู้ดูแล (tools/clip-reader/worker.py) อ่าน แล้วส่งชื่อสถานที่กลับ
+      คลิปถูกลบทันทีหลังอ่าน ได้ผลเมื่อคอมเปิดอยู่ (ราว 1 นาที) ถ้าปิดอยู่จะได้ผลเมื่อเปิดครั้งถัดไป */
 const aiLL = ll => Array.isArray(ll) ? [+(+ll[0]).toFixed(5), +(+ll[1]).toFixed(5)] : null;
 const aiName = p => String(p.name || p.zh || "").split(" · ")[0].split(" (")[0];
+function aiWait(title, sub) {
+  dlg(`<h3 style="margin-top:0">${title}</h3><div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${sub}</span></div>`);
+}
 
-/* ----- AI จัดแผนทริป ----- */
+/* ----- จัดแผนอัตโนมัติ (ในเครื่อง) ----- */
 function aiTripPayload() {
   const ids = {};
-  const days = S.days.map((d, di) => {
-    let iso = ""; try { iso = tripISO(di); } catch (e) { }
-    const key = dayCity(di), ci = CITIES[key], st = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1]) : null, cr = iso && typeof cnCrowd === "function" ? cnCrowd(iso) : null;
-    const hotel = [d.start, d.end].find(h => h && h.kind === "hotel");
-    return {
-      day: di, date: iso, city: ci ? key + " " + ci.zh : (d.title || ""), start: d.startTime || "09:00",
-      hotel: hotel ? { name: hotel.zh || aiName(hotel), ll: aiLL(hotel.ll) } : null,
-      sun: st ? { rise: mm2(st.rise), set: mm2(st.set) } : null, crowd: cr ? cr.txt : "",
-      places: d.points.map((p, pi) => ({ p, pi })).filter(x => !x.p.kind || x.p.kind === "stop").map(({ p, pi }) => {
-        const id = "d" + di + "p" + pi; ids[id] = { di, pi, p };
-        return { id, name: aiName(p), zh: p.zh || "", type: p.tag || "", ll: aiLL(p.ll), stay: p.stay != null && p.stay !== "" ? +p.stay : null, fixed: p.at || null };
-      })
-    };
-  });
-  return { trip: { title: (activeTrip() && activeTrip().name) || "", days }, ids };
+  S.days.forEach((d, di) => d.points.forEach((p, pi) => { if (!p.kind || p.kind === "stop") ids["d" + di + "p" + pi] = { di, pi, p }; }));
+  return { ids };
 }
-/* ตรวจผลจาก AI: ทุก id ต้องอยู่ครั้งเดียว id ที่ไม่รู้จักทิ้ง id ที่หายไปคืนวันเดิมท้ายรายการ */
+/* ตรวจแผน: ทุก id อยู่ครั้งเดียว id ที่ไม่รู้จักทิ้ง id ที่หายไปคืนวันเดิมท้ายรายการ */
 function aiCheckPlan(res, ids) {
   const seen = new Set(), days = S.days.map(() => ({ items: [], tips: [] }));
   (res.days || []).forEach(d => {
     const di = +d.day; if (!days[di]) return;
-    days[di].tips = (d.tips || []).map(String).slice(0, 3);
-    (d.items || []).forEach(it => { if (ids[it.id] && !seen.has(it.id)) { seen.add(it.id); days[di].items.push({ id: it.id, stay: Math.max(10, Math.min(300, Math.round(+it.stay || 0))) || null, why: String(it.why || "").slice(0, 80) }); } });
+    days[di].tips = (d.tips || []).map(String).slice(0, 4);
+    (d.items || []).forEach(it => { if (ids[it.id] && !seen.has(it.id)) { seen.add(it.id); days[di].items.push({ id: it.id, stay: +it.stay > 0 ? Math.max(10, Math.min(300, Math.round(+it.stay))) : null, why: String(it.why || "").slice(0, 80) }); } });
   });
   Object.keys(ids).forEach(id => { if (!seen.has(id)) days[ids[id].di].items.push({ id, stay: null, why: "" }); });
   return { summary: String(res.summary || ""), days };
 }
-async function aiPlanStart() {
-  if (gated("ai")) { show("ai"); return; }
-  const { trip, ids } = aiTripPayload();
-  if (Object.keys(ids).length < 2) return aiFail("🤖 AI จัดแผนทริป", { code: "too_few_places" });
-  aiWait("🤖 AI กำลังจัดแผน…", "ดูระยะทาง แสง และวันคนเยอะ ใช้เวลาราว 30–90 วินาที");
-  let j; try { j = await aiCall({ mode: "plan", trip, prefs: aiPrefs() }); } catch (e) { return aiFail("🤖 AI จัดแผนทริป", e); }
-  aiPlanPreview(aiCheckPlan(j.result || {}, ids), ids, j.left);
+let TM_WALK = 1.2;   // เดินได้ไกลสุด (กม.) ถ้าเลือก "เดินน้อย" ลดเหลือ 0.6
+const tMove = (a, b) => { const k = km(a, b); return k < TM_WALK ? k * 1.3 / 4.5 * 60 : k * 1.3 / 22 * 60 + 8; };
+function autoPlan(ids) {
+  let before = 0, after = 0, moved = 0; const pf = aiPrefs().tags; TM_WALK = pf.includes("walk") ? 0.6 : 1.2; const mealW = pf.includes("food") ? 1.2 : 0.6;
+  const days = S.days.map((d, di) => {
+    const its = Object.keys(ids).filter(id => ids[id].di === di).map(id => ({ id, p: ids[id].p, pi: ids[id].pi }));
+    const st = d.start && d.start.ll ? d.start.ll : null, en = d.end && d.end.ll ? d.end.ll : null, t0 = toMin(d.startTime) ?? 540;
+    const geo = its.filter(x => x.p.ll), loose = its.filter(x => !x.p.ll);
+    /* จำลองทั้งวัน: เวลาเดินทาง + ปรับโทษถ้ามื้ออาหารห่างจากเที่ยง/เย็น ไปถึงหลังเวลานัด หรือจบดึกเกิน 22:00 */
+    const sim = ord => {
+      let t = t0, pos = st, pen = 0, tr = 0;
+      ord.forEach(x => {
+        if (pos) { const m = tMove(pos, x.p.ll); t += m; tr += m; }
+        const a = toMin(x.p.at); if (a != null) { if (t < a) t = a; else pen += (t - a) * 3; }
+        if (x.p.tag === "eat") pen += Math.max(0, Math.min(Math.abs(t - 750), Math.abs(t - 1110)) - 45) * mealW;
+        t += stayOf(x.p); pos = x.p.ll;
+      });
+      if (en && pos) tr += tMove(pos, en);
+      if (t > 1320) pen += (t - 1320) * 2;
+      return { cost: tr + pen, tr, end: t };
+    };
+    let ord = [], rest = geo.slice(), pos = st || (rest[0] && rest[0].p.ll);
+    while (rest.length) { let bi = 0, bd = Infinity; rest.forEach((x, i) => { const k = km(pos, x.p.ll); if (k < bd) { bd = k; bi = i; } }); const x = rest.splice(bi, 1)[0]; ord.push(x); pos = x.p.ll; }
+    let best = sim(ord), improved = true, guard = 0;
+    while (improved && guard++ < 60) {
+      improved = false;
+      for (let i = 0; i < ord.length; i++) for (let j = 0; j < ord.length; j++) {
+        if (i === j) continue; const o = ord.slice(), x = o.splice(i, 1)[0]; o.splice(j, 0, x);
+        const s = sim(o); if (s.cost < best.cost - 0.5) { ord = o; best = s; improved = true; }
+      }
+      for (let i = 0; i < ord.length - 1; i++) for (let j = i + 1; j < ord.length; j++) {
+        const o = ord.slice(0, i).concat(ord.slice(i, j + 1).reverse(), ord.slice(j + 1));
+        const s = sim(o); if (s.cost < best.cost - 0.5) { ord = o; best = s; improved = true; }
+      }
+    }
+    const orig = sim(geo.slice().sort((a, b) => a.pi - b.pi));
+    if (orig.cost <= best.cost) { ord = geo.slice().sort((a, b) => a.pi - b.pi); best = orig; }
+    before += orig.tr; after += best.tr;
+    if (ord.map(x => x.id).join() !== geo.slice().sort((a, b) => a.pi - b.pi).map(x => x.id).join()) moved++;
+    const fin = ord.slice(); loose.sort((a, b) => a.pi - b.pi).forEach(x => fin.splice(Math.min(x.pi, fin.length), 0, x));
+    /* เหตุผลสั้นๆ ของแต่ละจุด */
+    let t = t0, p0 = st, first = true;
+    const items = fin.map(x => {
+      if (!x.p.ll) return { id: x.id, stay: null, why: "ไม่มีพิกัด คงตำแหน่งเดิม" };
+      const why = [];
+      if (p0) { const k = km(p0, x.p.ll), m = tMove(p0, x.p.ll); t += m; why.push((k < TM_WALK ? "🚶 เดิน" : "🚕 นั่งรถ") + " ~" + Math.max(1, Math.round(m)) + " นาทีจาก" + (first && st ? "ที่พัก" : "จุดก่อนหน้า")); }
+      const a = toMin(x.p.at); if (a != null) { if (t < a) t = a; why.push("นัด " + x.p.at); }
+      if (x.p.tag === "eat") { if (Math.abs(t - 750) <= 75) why.push("ช่วงมื้อกลางวัน"); else if (Math.abs(t - 1110) <= 75) why.push("ช่วงมื้อเย็น"); }
+      t += stayOf(x.p); p0 = x.p.ll; first = false;
+      return { id: x.id, stay: null, why: why.join(" · ") };
+    });
+    /* เคล็ดลับของวัน */
+    const tips = []; let iso = ""; try { iso = tripISO(di); } catch (e) { }
+    const ci = CITIES[dayCity(di)], sun = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1]) : null, cr = iso && typeof cnCrowd === "function" ? cnCrowd(iso) : null;
+    if (sun && its.some(x => x.p.tag === "see")) tips.push(`แสงเย็นสวย ${mm2(sun.set - 60)}–${mm2(sun.set)} เหมาะกับจุดถ่ายรูป`);
+    if (cr && cr.lv >= 2) tips.push(String(cr.txt).replace(/^🇨🇳 /, ""));
+    if (best.end > 1320) tips.push(`แผนแน่น จบราว ${mm2(best.end)} ลองลดเวลาบางจุดหรือย้ายไปวันอื่น`);
+    if (loose.length) tips.push(`${loose.length} จุดยังไม่มีพิกัด แอปคงตำแหน่งเดิมไว้`);
+    return { day: di, items, tips };
+  });
+  const B = Math.round(before), A = Math.round(after);
+  const summary = !moved ? "ลำดับเดิมดีอยู่แล้ว เพิ่มเคล็ดลับของแต่ละวันให้" : A < B - 2 ? `จัดลำดับใหม่ ${moved} วัน ลดเวลาเดินทางรวมได้ราว ${B - A} นาที (ประมาณจากระยะทาง)` : `จัดลำดับใหม่ ${moved} วัน ให้ร้านอาหารตรงมื้อและไม่เลยเวลานัด`;
+  return { summary, days };
 }
-function aiPlanPreview(plan, ids, left) {
+function aiPlanStart() {
+  if (gated("ai")) { show("ai"); return; }
+  const { ids } = aiTripPayload();
+  if (Object.keys(ids).length < 2) return toast("ต้องมีสถานที่ในทริปอย่างน้อย 2 ที่");
+  aiPlanPreview(aiCheckPlan(autoPlan(ids), ids), ids);
+}
+function aiPlanPreview(plan, ids) {
   const body = plan.days.map((d, di) => {
     if (!d.items.length && !d.tips.length) return "";
-    const rows = d.items.map((it, n) => { const x = ids[it.id]; return `<li><b>${n + 1}. ${esc(aiName(x.p))}</b>${x.di !== di ? ` <span class="ai-mv">↪ ย้ายจาก DAY ${esc(S.days[x.di].no)}</span>` : ""}<br><span class="mut">${esc(it.why)}${it.stay ? ` · อยู่ ~${fmtMin(it.stay)}` : ""}</span></li>`; }).join("");
+    const rows = d.items.map((it, n) => { const x = ids[it.id]; return `<li><b>${n + 1}. ${esc(aiName(x.p))}</b>${x.di !== di ? ` <span class="ai-mv">↪ ย้ายจาก DAY ${esc(S.days[x.di].no)}</span>` : ""}${it.why || it.stay ? `<br><span class="mut">${esc(it.why)}${it.stay ? ` · อยู่ ~${fmtMin(it.stay)}` : ""}</span>` : ""}</li>`; }).join("");
     return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
   }).join("");
-  dlg(`<h3 style="margin-top:0">🤖 แผนที่ AI แนะนำ</h3>${plan.summary ? `<p style="margin:0 0 8px;line-height:1.6">${esc(plan.summary)}</p>` : ""}<div class="ai-prev">${body}</div>
-    <p class="mut" style="font-size:12px;margin:8px 0">${esc(aiLeftText(left))}${left ? " · " : ""}เวลาเปิด-ปิดและราคา ตรวจกับสถานที่อีกครั้ง</p>
+  dlg(`<h3 style="margin-top:0">🤖 แผนที่แนะนำ</h3>${plan.summary ? `<p style="margin:0 0 8px;line-height:1.6">${esc(plan.summary)}</p>` : ""}<div class="ai-prev">${body}</div>
+    <p class="mut" style="font-size:12px;margin:8px 0">เวลาเดินทางเป็นค่าประมาณ เวลาเปิด-ปิดตรวจกับสถานที่อีกครั้ง</p>
     <div class="acts"><button class="btn primary" id="ai-ok" style="--c:var(--accent)">✅ ใช้แผนนี้</button><button class="btn" id="ai-x">ยังไม่ใช้</button></div>`);
   const d = document.getElementById("dlg");
   document.getElementById("ai-x").onclick = () => d.close();
@@ -233,8 +246,8 @@ function aiApplyPlan(plan, ids) {
     d.points = pts;
     if (plan.days[di].tips.length) d.aiTips = plan.days[di].tips; else delete d.aiTips;
   });
-  save(); renderAll(); if (typeof renderAI === "function" && view === "ai") renderAI();
-  toast("ใช้แผนจาก AI แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
+  save(); renderAll(); if (view === "ai") renderAI();
+  toast("ใช้แผนใหม่แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
 }
 function aiUndo() {
   if (!AI_UNDO) return;
@@ -242,29 +255,110 @@ function aiUndo() {
   S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
   AI_UNDO = null; save(); renderAll(); renderAI(); toast("ย้อนเป็นแผนเดิมแล้ว");
 }
-/* เคล็ดลับจาก AI ใต้หัววัน */
 function aiTipsHTML(day) {
-  return day && day.aiTips && day.aiTips.length ? `<div class="ai-tips-day">${day.aiTips.map(t => `<div>🤖 ${esc(t)}</div>`).join("")}</div>` : "";
+  return day && day.aiTips && day.aiTips.length ? `<div class="ai-tips-day">${day.aiTips.map(t => `<div>💡 ${esc(t)}</div>`).join("")}</div>` : "";
 }
 
-/* ----- AI อ่านรีวิว (ข้อความที่ผู้ใช้วางเอง) ----- */
-async function aiReviewStart(text) {
-  if (gated("ai")) { show("ai"); return; }
-  if (!text) return toast("วางข้อความรีวิวก่อน");
-  const cities = [...new Set(S.days.map((d, i) => dayCity(i)).filter(Boolean))];
-  aiWait("🤖 AI กำลังอ่านรีวิว…", "หาชื่อสถานที่ ร้าน และเคล็ดลับ ใช้เวลาราว 10–30 วินาที");
-  let j; try { j = await aiCall({ mode: "review", text: text.slice(0, 6000), cities }); } catch (e) { return aiFail("🤖 ให้ AI อ่านรีวิว", e); }
-  const res = j.result || {}, list = (res.places || []).filter(x => x && x.zh).slice(0, 25).map(x => {
-    const known = findPlacesInText(x.zh).find(k => k.zh === x.zh || k.zh.includes(x.zh) || x.zh.includes(k.zh));
-    return { tag: ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: x.name_th || x.zh, zh: x.zh, en: x.en || "", tip: x.tip || "", city: x.city || "", ll: known ? known.ll : null };
-  });
-  document.getElementById("dlg").close();
-  const out = document.getElementById("tk-out"); if (!out) return;
-  out.innerHTML = `<div class="ai-rv">${res.summary ? `<p style="margin:8px 0 6px">🤖 ${esc(res.summary)}</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${TAGI[x.tag] || ""} ${esc(x.name)}</b><span class="mut">${esc(x.zh)}${x.en ? " · " + esc(x.en) : ""}${x.ll ? "" : " · Amap หาตำแหน่งให้ตอนนำทาง"}</span>${x.tip ? `<span style="font-size:13px">💡 ${esc(x.tip)}</span>` : ""}<button class="btn sm" data-airv="${i}">+ เพิ่มเข้า DAY ${esc(S.days[cur].no)}</button></div>`).join("") : `<p class="mut">AI ไม่พบชื่อสถานที่ในข้อความนี้</p>`}<p class="mut" style="font-size:12px;margin:6px 0 0">${esc(aiLeftText(j.left))}</p></div>`;
-  out.querySelectorAll("[data-airv]").forEach(b => b.onclick = () => {
-    const x = list[+b.dataset.airv];
-    S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.tip, ll: x.ll || undefined });
-    save(); renderDays(); renderHero(); b.disabled = true; b.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + x.name + " แล้ว");
-  });
-  out.scrollIntoView({ block: "nearest" });
+/* ----- คิว AI อ่านรีวิว/คลิป (Supabase: clip_jobs, text_submit, clip_submit) ----- */
+const AIQ_ERR = {
+  sign_in: "ต้องเข้าสู่ระบบบัญชีออนไลน์ก่อน (แท็บบัญชี)",
+  quota_day: "วันนี้ส่งครบโควตาแล้ว ลองใหม่พรุ่งนี้",
+  quota_month: "เดือนนี้ส่งครบโควตาแล้ว",
+  too_many_pending: "มีงานรออยู่ 3 งานแล้ว รอให้เสร็จก่อนค่อยส่งเพิ่ม",
+  not_ready: "ระบบ AI อ่านรีวิว/คลิปยังไม่เปิดที่เซิร์ฟเวอร์",
+  net: "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต (ในจีนอาจต้องใช้ eSIM/VPN)",
+  too_big: "ไฟล์ใหญ่เกิน 50 MB",
+  bad_type: "รองรับเฉพาะวิดีโอ mp4 / mov / webm",
+  bad_text: "ข้อความสั้นหรือยาวเกินไป (ไม่เกิน 6,000 ตัวอักษร)",
+  upload_failed: "อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง",
+  failed: "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"
+};
+const JOB_ERR = e => /^clip_too_long:(\d+)/.test(e || "") ? `คลิปยาวเกิน 3 นาที (${RegExp.$1} วินาที) ตัดให้สั้นลงแล้วส่งใหม่` : e === "download_failed" ? "เปิดไฟล์คลิปไม่ได้ ลองส่งใหม่" : "อ่านไม่สำเร็จ ลองส่งใหม่";
+let AIQ_TIMER = null, AIQ_JOBS = null, AIQ_HAS_KIND = true;
+async function aiqToken() {
+  if (!cloudOn() || !ACCT || ACCT.demo) throw { code: "sign_in" };
+  try { return await acctToken(); } catch (e) { throw { code: e && e.net ? "net" : "sign_in" }; }
 }
+function aiqCode(e) {
+  const m = String((e && (e.message || "")) + " " + (e && e.code || ""));
+  for (const k of ["quota_day", "quota_month", "too_many_pending", "bad_text"]) if (m.includes(k)) return k;
+  if (e && e.net) return "net";
+  if (e && (e.status === 401 || /not signed in|28000/.test(m))) return "sign_in";
+  if (e && (e.status === 404 || /PGRST202|42883|42P01|does not exist|Could not find/i.test(m))) return "not_ready";
+  return e && AIQ_ERR[e.code] ? e.code : "failed";
+}
+async function aiqSubmitText(text) {
+  const tok = await aiqToken();
+  try { return await sb("/rest/v1/rpc/text_submit", { method: "POST", token: tok, body: { p_text: text } }); } catch (e) { throw { code: aiqCode(e) }; }
+}
+async function aiqSubmitClip(file) {
+  if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) throw { code: "bad_type" };
+  if (file.size > 50 * 1024 * 1024) throw { code: "too_big" };
+  const tok = await aiqToken(), base = CFG.supabaseUrl.replace(/\/$/, "");
+  const ext = file.type === "video/quicktime" ? "mov" : file.type === "video/webm" ? "webm" : "mp4";
+  const path = ACCT.id + "/" + crypto.randomUUID() + "." + ext, hdr = { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey };
+  let r; try { r = await fetch(base + "/storage/v1/object/clips/" + path, { method: "POST", headers: Object.assign({ "Content-Type": file.type, "x-upsert": "false" }, hdr), body: file }); } catch (e) { throw { code: "net" }; }
+  if (!r.ok) { const t = await r.text().catch(() => ""); throw { code: r.status === 413 || /too large|exceeded/i.test(t) ? "too_big" : /bucket not found|not found/i.test(t) ? "not_ready" : /mime|type/i.test(t) ? "bad_type" : "upload_failed" }; }
+  try { return await sb("/rest/v1/rpc/clip_submit", { method: "POST", token: tok, body: { p_path: path } }); }
+  catch (e) { fetch(base + "/storage/v1/object/clips/" + path, { method: "DELETE", headers: hdr }).catch(() => { }); throw { code: aiqCode(e) }; }
+}
+async function aiqList() {
+  const tok = await aiqToken(), q = "&order=created_at.desc&limit=10";
+  try { return await sb("/rest/v1/clip_jobs?select=id," + (AIQ_HAS_KIND ? "kind," : "") + "status,result,error,created_at" + q, { token: tok }); }
+  catch (e) { if (AIQ_HAS_KIND && /42703|kind/.test(String(e.message) + e.code)) { AIQ_HAS_KIND = false; return aiqList(); } throw { code: aiqCode(e) }; }
+}
+async function aiqDelete(id) { const tok = await aiqToken(); await sb("/rest/v1/clip_jobs?id=eq." + encodeURIComponent(id), { method: "DELETE", token: tok }); }
+/* หาสถานที่ที่แอปรู้จักจากชื่อจีน (ใช้ข้อมูลและพิกัดของแอป) */
+function knownSpot(zh) {
+  if (!zh) return null;
+  for (const c of Object.keys(SUGGEST)) { const s = SUGGEST[c].find(x => x.zh === zh); if (s) return { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s) }; }
+  return findPlacesInText(zh).find(s => s.zh === zh) || null;
+}
+const aiqPlaces = j => ((j.result && j.result.places) || []).filter(x => x && x.zh).slice(0, 30).map(x => {
+  const k = knownSpot(x.known) || knownSpot(x.zh);
+  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
+});
+function aiqJobsHTML(jobs) {
+  if (!jobs.length) return `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
+  const ST = { queued: ["⏳", "รอคิว"], processing: ["🔄", "กำลังอ่าน"], done: ["✅", "เสร็จแล้ว"], error: ["⚠️", "ไม่สำเร็จ"] };
+  return jobs.map(j => {
+    const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = j.kind === "text" ? "📝 ข้อความ" : "🎬 คลิป";
+    const pl = j.status === "done" ? aiqPlaces(j) : [];
+    const res = j.status === "done" ? (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("") : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
+    return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
+  }).join("");
+}
+async function aiqRefresh() {
+  const box = document.getElementById("aiq-jobs"); if (!box) return;
+  if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
+  try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
+  if (!document.getElementById("aiq-jobs")) return;
+  document.getElementById("aiq-jobs").innerHTML = aiqJobsHTML(AIQ_JOBS);
+  clearTimeout(AIQ_TIMER);
+  if (AIQ_JOBS.some(j => j.status === "queued" || j.status === "processing")) AIQ_TIMER = setTimeout(() => { if (view === "ai" && !document.hidden) aiqRefresh(); }, 10000);
+}
+async function aiqSend(kind, val) {
+  if (gated("ai")) { show("ai"); return; }
+  aiWait(kind === "text" ? "📝 ส่งข้อความให้ AI" : "🎬 อัปโหลดคลิป", kind === "text" ? "กำลังส่ง…" : "กำลังอัปโหลด… (คลิปใหญ่อาจใช้เวลาสักครู่)");
+  const d = document.getElementById("dlg");
+  try { if (kind === "text") await aiqSubmitText(val); else await aiqSubmitClip(val); }
+  catch (e) {
+    const c = (e && e.code) || "failed";
+    dlg(`<h3 style="margin-top:0">ส่งไม่สำเร็จ</h3><p style="line-height:1.6;margin:0 0 12px">${esc(AIQ_ERR[c] || AIQ_ERR.failed)}</p><div class="acts">${c === "sign_in" ? `<button class="btn primary" id="aiq-acct" style="--c:var(--accent)">ไปหน้าบัญชี</button>` : ""}<button class="btn" id="aiq-x">ปิด</button></div>`);
+    document.getElementById("aiq-x").onclick = () => d.close();
+    const ga = document.getElementById("aiq-acct"); if (ga) ga.onclick = () => { d.close(); show("acct"); };
+    return;
+  }
+  d.close(); toast("ส่งแล้ว ผลจะขึ้นในรายการด้านล่าง"); aiqRefresh();
+}
+document.addEventListener("click", async e => {
+  const a = e.target.closest && e.target.closest("[data-aiqadd]");
+  if (a) {
+    const [id, i] = a.dataset.aiqadd.split("|"), j = (AIQ_JOBS || []).find(x => x.id === id), x = j && aiqPlaces(j)[+i]; if (!x) return;
+    S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined });
+    save(); renderDays(); renderHero(); a.disabled = true; a.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + aiName(x) + " แล้ว");
+    return;
+  }
+  const del = e.target.closest && e.target.closest("[data-aiqdel]");
+  if (del) { del.disabled = true; try { await aiqDelete(del.dataset.aiqdel); } catch (err) { } aiqRefresh(); }
+});
