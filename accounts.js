@@ -6,6 +6,14 @@
 const ACCT_KEY = "cd-acct-v1", SYNC_KEY = "cd-sync-v1", GUEST_KEY = "cd-trips-v1";
 const CFG = window.WANLA_CFG || {};
 const cloudOn = () => !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+/* โหมดเดโม่ (ยังไม่ตั้งค่าเซิร์ฟเวอร์): บัญชีจำลองเก็บในเครื่องนี้เท่านั้น ใช้ลองหน้าล็อกอิน/ข้อมูลแยกต่อผู้ใช้ ไม่ใช่บัญชีจริง ไม่ซิงก์ */
+const demoOn = () => !cloudOn();
+const DEMO_KEY = "cd-demo-users-v1";
+const demoUsers = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || {}; } catch (e) { return {}; } };
+const demoSave = u => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(u)); } catch (e) { } };
+async function demoHash(pw, salt) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pw)); return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join(""); }
+const demoErr = (msg, code) => { const e = new Error(msg); e.status = 400; e.code = code; return e; };
+const demoSession = u => ({ access_token: "demo." + u.id, refresh_token: "demo", expires_in: 31536000, user: { id: u.id, email: u.email, user_metadata: { name: u.name }, app_metadata: { provider: u.provider || "email" } } });
 let ACCT = null;
 try { ACCT = JSON.parse(localStorage.getItem(ACCT_KEY)); } catch (e) { ACCT = null; }
 if (!ACCT || !ACCT.id) ACCT = null;
@@ -23,7 +31,7 @@ function acctFromTokens(access, refresh, expiresIn, user) {
   const p = jwtPayload(access) || {}, u = user || {}, md = u.user_metadata || p.user_metadata || {}, email = u.email || p.email || "";
   return {
     id: u.id || p.sub, email, name: md.name || md.full_name || (email ? email.split("@")[0] : "ผู้ใช้"),
-    provider: (u.app_metadata || p.app_metadata || {}).provider || "email", access, refresh, exp: nowSec() + (+expiresIn || 3600)
+    provider: (u.app_metadata || p.app_metadata || {}).provider || "email", access, refresh, exp: nowSec() + (+expiresIn || 3600), demo: demoOn() || undefined
   };
 }
 
@@ -73,12 +81,31 @@ function authErrText(e) {
 
 /* ---------- สมัคร / เข้าสู่ระบบ / ออก ---------- */
 async function acctSignUp(email, password, name) {
+  if (demoOn()) {
+    const us = demoUsers(), k = email.toLowerCase();
+    if (us[k]) throw demoErr("User already registered", "user_already_exists");
+    const salt = Math.random().toString(36).slice(2), u = { id: "demo-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), email: k, name, salt, hash: await demoHash(password, salt), provider: "email" };
+    us[k] = u; demoSave(us); return { session: demoSession(u) };
+  }
   const j = await sb("/auth/v1/signup", { method: "POST", body: { email, password, data: { name } } });
   if (j && j.access_token) return { session: j };      // ปิดการยืนยันอีเมลไว้ → ได้เข้าเลย
   return { confirm: true };                              // ต้องกดลิงก์ในอีเมลก่อน
 }
-const acctSignIn = (email, password) => sb("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
-const acctRecover = email => sb("/auth/v1/recover", { method: "POST", body: { email } });
+async function acctSignIn(email, password) {
+  if (demoOn()) {
+    const u = demoUsers()[email.toLowerCase()];
+    if (!u || u.provider !== "email" || u.hash !== await demoHash(password, u.salt)) throw demoErr("Invalid login credentials", "invalid_credentials");
+    return demoSession(u);
+  }
+  return sb("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
+}
+const acctRecover = email => demoOn() ? Promise.resolve() : sb("/auth/v1/recover", { method: "POST", body: { email } });
+/* เดโม่: จำลองการเข้าด้วย Google/Apple (ไม่ได้ติดต่อบริการจริง) */
+function acctDemoOAuth(provider) {
+  const us = demoUsers(), k = "demo." + provider + "@wanla.demo";
+  us[k] = us[k] || { id: "demo-" + provider, email: k, name: provider === "apple" ? "ผู้ใช้ Apple (เดโม่)" : "ผู้ใช้ Google (เดโม่)", provider };
+  demoSave(us); return acctEnter(demoSession(us[k]));
+}
 function acctOAuthUrl(provider) { return CFG.supabaseUrl.replace(/\/$/, "") + "/auth/v1/authorize?provider=" + encodeURIComponent(provider) + "&redirect_to=" + encodeURIComponent(location.origin + location.pathname); }
 
 /* เข้าบัญชี: เตรียมข้อมูลของบัญชีนี้ในเครื่อง (ดึงจากคลาวด์ / ย้ายข้อมูลผู้เยี่ยมชมเข้า) แล้วโหลดแอปใหม่ */
@@ -105,6 +132,7 @@ async function acctSignOut() {
 }
 async function acctToken() {
   if (!ACCT) return null;
+  if (ACCT.demo) return ACCT.access;
   if (ACCT.exp - 60 > nowSec()) return ACCT.access;
   const j = await sb("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: ACCT.refresh } });
   ACCT = Object.assign({}, ACCT, acctFromTokens(j.access_token, j.refresh_token, j.expires_in, j.user), { id: ACCT.id }); acctPersist();
@@ -112,12 +140,13 @@ async function acctToken() {
 }
 async function acctRename(name) {
   ACCT.name = name; acctPersist();
+  if (demoOn()) { const us = demoUsers(); if (us[ACCT.email]) { us[ACCT.email].name = name; demoSave(us); } return; }
   try { await sb("/auth/v1/user", { method: "PUT", token: await acctToken(), body: { data: { name } } }); } catch (e) { }
 }
 /* ลบบัญชีถาวร (ต้องมีเน็ต): ลบบัญชีและข้อมูลบนคลาวด์ก่อน แล้วลบข้อมูลของบัญชีนี้ในเครื่อง */
 async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
-  await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
+  if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
   try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();
 }
@@ -127,6 +156,7 @@ const SYNC = { state: "idle", at: null, msg: "" };
 const syncMeta = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY + ":" + ACCT.id)) || {}; } catch (e) { return {}; } };
 const syncMetaSet = m => { try { localStorage.setItem(SYNC_KEY + ":" + ACCT.id, JSON.stringify(m)); } catch (e) { } };
 async function cloudGet() {
+  if (!cloudOn()) return null;
   const t = await acctToken(), r = await sb("/rest/v1/user_data?select=data,updated_at&limit=1", { token: t });
   return Array.isArray(r) && r[0] ? r[0] : null;
 }

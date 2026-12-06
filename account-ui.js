@@ -3,6 +3,7 @@ const PROV_TH = { email: "อีเมล", google: "Google", apple: "Apple" };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function syncText() {
+  if (ACCT && ACCT.demo) return "🧪 โหมดเดโม่: บัญชีจำลอง ข้อมูลอยู่ในเครื่องนี้เท่านั้น ไม่ซิงก์ข้ามเครื่อง";
   if (!cloudOn()) return "ซิงก์ข้ามเครื่องยังไม่เปิดใช้ ข้อมูลของบัญชีนี้อยู่ในเครื่องนี้";
   const m = ACCT ? syncMeta() : {};
   if (SYNC.state === "busy") return "กำลังซิงก์…";
@@ -16,14 +17,14 @@ function accountCardHTML() {
   if (ACCT) {
     const ini = String(ACCT.name || ACCT.email || "?").trim().charAt(0).toUpperCase();
     return `<div class="section-title">บัญชีของฉัน</div><div class="card"><div class="panel">
-      <div class="acct-row"><div class="acct-av" aria-hidden="true">${esc(ini)}</div><div style="min-width:0"><b>${esc(ACCT.name || "")}</b><div class="mut" style="font-size:13px;overflow-wrap:anywhere">${esc(ACCT.email || "")} · เข้าด้วย ${esc(PROV_TH[ACCT.provider] || ACCT.provider)}</div></div></div>
+      <div class="acct-row"><div class="acct-av" aria-hidden="true">${esc(ini)}</div><div style="min-width:0"><b>${esc(ACCT.name || "")}</b><div class="mut" style="font-size:13px;overflow-wrap:anywhere">${esc(ACCT.email || "")} · เข้าด้วย ${esc(PROV_TH[ACCT.provider] || ACCT.provider)}${ACCT.demo ? " · <b>เดโม่</b>" : ""}</div></div></div>
       <p class="mut" id="acct-sync" style="margin:10px 0;font-size:13px">${esc(syncText())}</p>
       <div class="acts"><button class="btn" id="ac-sync">🔄 ซิงก์ตอนนี้</button><button class="btn" id="ac-name">✏️ เปลี่ยนชื่อ</button><button class="btn ghost" id="ac-out">ออกจากระบบ</button></div>
       <div class="acts" style="margin-top:4px"><button class="btn ghost" id="ac-del" style="color:#B8261D">ลบบัญชีและข้อมูลของฉัน</button></div></div></div>`;
   }
   return `<div class="section-title">บัญชีของฉัน</div><div class="card"><div class="panel">
     <div class="acct-row"><div class="acct-av guest" aria-hidden="true">👤</div><div><b>ผู้เยี่ยมชม</b><div class="mut" style="font-size:13px">ข้อมูลทริปอยู่ในเครื่องนี้เท่านั้น</div></div></div>
-    <p class="mut" style="margin:10px 0;font-size:13px">สมัครบัญชีเพื่อแยกข้อมูลของแต่ละคน และซิงก์ทริปข้ามมือถือ/แท็บเล็ต (ไม่บังคับ ใช้แบบผู้เยี่ยมชมต่อได้)</p>
+    <p class="mut" style="margin:10px 0;font-size:13px">สมัครบัญชีเพื่อแยกข้อมูลของแต่ละคน และซิงก์ทริปข้ามมือถือ/แท็บเล็ต (ไม่บังคับ ใช้แบบผู้เยี่ยมชมต่อได้)${cloudOn() ? "" : " · ตอนนี้เป็น <b>โหมดเดโม่</b> ลองสมัคร/ล็อกอินได้ แต่เป็นบัญชีจำลองในเครื่องนี้"}</p>
     <div class="acts"><button class="btn primary" id="ac-in" style="--c:var(--accent)">เข้าสู่ระบบ</button><button class="btn" id="ac-up">สมัครสมาชิก</button></div></div></div>`;
 }
 
@@ -31,7 +32,7 @@ function bindAccountCard() {
   const g = id => document.getElementById(id), on = (id, f) => { const b = g(id); if (b) b.onclick = f; };
   on("ac-in", () => authDialog("in")); on("ac-up", () => authDialog("up"));
   on("ac-sync", async () => {
-    if (!cloudOn()) return toast("ยังไม่เปิดใช้ระบบซิงก์");
+    if (!cloudOn()) return toast("โหมดเดโม่ไม่ซิงก์ข้ามเครื่อง");
     const b = g("ac-sync"); b.disabled = true;
     const ml = syncMeta(); syncMetaSet(Object.assign({}, ml, { dirty: true }));   // กดเองให้ส่งข้อมูลในเครื่องขึ้นไป
     if (await cloudSync(() => ALL)) location.reload(); else if (g("ac-sync")) g("ac-sync").disabled = false;
@@ -47,16 +48,16 @@ function bindAccountCard() {
 
 function authDialog(mode) {
   const up = mode === "up", reset = mode === "reset", cfg = cloudOn();
-  const oauth = !cfg || isNative ? [] : (CFG.oauth || []).filter(p => p === "google" || p === "apple");
+  const oauth = !cfg ? ["google", "apple"] : isNative ? [] : (CFG.oauth || []).filter(p => p === "google" || p === "apple");
   dlg(`<h3 style="margin-top:0">${reset ? "ลืมรหัสผ่าน" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</h3>
-    ${cfg ? "" : `<div class="warn" style="margin-bottom:10px">ระบบบัญชีออนไลน์ยังไม่เปิดให้ใช้ในรุ่นนี้ ใช้แบบผู้เยี่ยมชมต่อได้ ข้อมูลทริปอยู่ในเครื่องครบ</div>`}
+    ${cfg ? "" : `<div class="warn" style="margin-bottom:10px">🧪 <b>โหมดเดโม่</b> ลองหน้าล็อกอินได้เลย บัญชีเป็นของจำลองที่เก็บในเครื่องนี้เท่านั้น ไม่ใช่บัญชีจริง ไม่ส่งอีเมล ไม่ซิงก์ อย่าใช้รหัสผ่านที่ใช้กับที่อื่น</div>`}
     <form id="au-f" novalidate>
       ${up ? `<label class="lbl" for="au-n">ชื่อที่แสดง</label><input class="fld" id="au-n" maxlength="40" autocomplete="name" placeholder="เช่น น้ำ">` : ""}
       <label class="lbl" for="au-e">อีเมล</label><input class="fld" id="au-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com">
       ${reset ? "" : `<label class="lbl" for="au-p">รหัสผ่าน${up ? " (อย่างน้อย 8 ตัวอักษร)" : ""}</label><input class="fld" id="au-p" type="password" autocomplete="${up ? "new-password" : "current-password"}" minlength="8">`}
       ${up ? `<label class="chk" style="border:0"><input type="checkbox" id="au-c"><span>ฉันยอมรับ <a href="privacy.html" target="_blank" rel="noopener" style="text-decoration:underline">นโยบายความเป็นส่วนตัว</a> (ทริปที่ซิงก์จะถูกเก็บบนเซิร์ฟเวอร์ของเรา)</span></label>` : ""}
       <div class="au-err" id="au-err" role="alert" aria-live="polite"></div>
-      <div class="acts" style="margin-top:10px"><button class="btn primary" id="au-ok" type="submit" style="--c:var(--accent)" ${cfg ? "" : "disabled"}>${reset ? "ส่งลิงก์ตั้งรหัสใหม่" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</button><button class="btn" id="au-x" type="button">ยกเลิก</button></div>
+      <div class="acts" style="margin-top:10px"><button class="btn primary" id="au-ok" type="submit" style="--c:var(--accent)">${reset ? "ส่งลิงก์ตั้งรหัสใหม่" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</button><button class="btn" id="au-x" type="button">ยกเลิก</button></div>
     </form>
     ${oauth.length ? `<div class="au-or">หรือ</div><div class="acts">${oauth.map(p => `<button class="btn" data-oauth="${p}">${p === "apple" ? "เข้าด้วย Apple" : "เข้าด้วย Google"}</button>`).join("")}</div>` : ""}
     ${cfg && isNative && (CFG.oauth || []).length ? `<p class="mut" style="font-size:12px;margin:10px 0 0">การเข้าด้วย Google/Apple ในแอปมือถือจะเปิดให้ใช้ในรุ่นถัดไป ตอนนี้ใช้อีเมลได้เลย</p>` : ""}
@@ -68,16 +69,16 @@ function authDialog(mode) {
   if (g("au-s")) g("au-s").onclick = e => go(up ? "in" : "up", e);
   if (g("au-r")) g("au-r").onclick = e => go("reset", e);
   if (g("au-b")) g("au-b").onclick = e => go("in", e);
-  document.querySelectorAll("[data-oauth]").forEach(b => b.onclick = () => { location.href = acctOAuthUrl(b.dataset.oauth); });
+  document.querySelectorAll("[data-oauth]").forEach(b => b.onclick = () => { if (cfg) location.href = acctOAuthUrl(b.dataset.oauth); else acctDemoOAuth(b.dataset.oauth); });
   g("au-f").onsubmit = async ev => {
-    ev.preventDefault(); if (!cfg) return;
+    ev.preventDefault();
     const email = g("au-e").value.trim(), pw = g("au-p") ? g("au-p").value : "", name = g("au-n") ? g("au-n").value.trim() : "";
     if (!EMAIL_RE.test(email)) return err("รูปแบบอีเมลไม่ถูกต้อง");
     if (!reset && pw.length < 8) return err("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");
     if (up && !g("au-c").checked) return err("ติ๊กยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร");
     const ok = g("au-ok"), label = ok.textContent; ok.disabled = true; ok.textContent = "กำลังดำเนินการ…"; err("");
     try {
-      if (reset) { await acctRecover(email); g("au-f").innerHTML = `<p>ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ <b>${esc(email)}</b> แล้ว (ถ้ามีบัญชีนี้อยู่) ตรวจกล่องจดหมายและจดหมายขยะ</p><div class="acts"><button class="btn" type="button" id="au-x2">ปิด</button></div>`; g("au-x2").onclick = () => $("#dlg").close(); return; }
+      if (reset) { await acctRecover(email); g("au-f").innerHTML = `<p>${cfg ? `ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ <b>${esc(email)}</b> แล้ว (ถ้ามีบัญชีนี้อยู่) ตรวจกล่องจดหมายและจดหมายขยะ` : "🧪 เดโม่: ไม่ได้ส่งอีเมลจริง ถ้าลืมรหัสผ่านของบัญชีเดโม่ ให้สมัครใหม่ด้วยอีเมลอื่น"}</p><div class="acts"><button class="btn" type="button" id="au-x2">ปิด</button></div>`; g("au-x2").onclick = () => $("#dlg").close(); return; }
       if (up) {
         const r = await acctSignUp(email, pw, name || email.split("@")[0]);
         if (r.confirm) { g("au-f").innerHTML = `<p>สมัครแล้ว ส่งอีเมลยืนยันไปที่ <b>${esc(email)}</b> กดลิงก์ในอีเมลก่อน แล้วกลับมาเข้าสู่ระบบ</p><div class="acts"><button class="btn primary" type="button" id="au-go" style="--c:var(--accent)">ไปหน้าเข้าสู่ระบบ</button></div>`; g("au-go").onclick = () => authDialog("in"); return; }
