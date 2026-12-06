@@ -6,6 +6,8 @@ create table if not exists public.user_data (
   updated_at timestamptz not null default now()
 );
 alter table public.user_data enable row level security;
+grant select, insert, update, delete on public.user_data to authenticated;   -- จำเป็น: ไม่งั้นผู้ล็อกอินจะขึ้น permission denied
+revoke all on public.user_data from anon;
 
 drop policy if exists "own select" on public.user_data;
 drop policy if exists "own insert" on public.user_data;
