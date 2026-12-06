@@ -1,8 +1,8 @@
 {
-  "name": "tiewjeen",
+  "name": "wanla",
   "version": "1.0.0",
   "private": true,
-  "description": "เที่ยวจีน: วางแผนเที่ยวจีนเป็นภาษาไทย แผนที่ออฟไลน์ รถไฟฟ้า ภาษาจีน",
+  "description": "Wanla (玩啦): วางแผนเที่ยวจีนเป็นภาษาไทย แผนที่ออฟไลน์ รถไฟฟ้า ภาษาจีน",
   "scripts": {
     "build": "node scripts/build-www.mjs",
     "sync": "node scripts/build-www.mjs && npx cap sync",

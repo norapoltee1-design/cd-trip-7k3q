@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">เที่ยวจีน</string>
-    <string name="title_activity_main">เที่ยวจีน</string>
-    <string name="package_name">com.tiewjeen.app</string>
-    <string name="custom_url_scheme">com.tiewjeen.app</string>
+    <string name="app_name">Wanla</string>
+    <string name="title_activity_main">Wanla</string>
+    <string name="package_name">app.wanla</string>
+    <string name="custom_url_scheme">app.wanla</string>
 </resources>

@@ -1,6 +1,6 @@
 {
-  "appId": "com.tiewjeen.app",
-  "appName": "เที่ยวจีน",
+  "appId": "app.wanla",
+  "appName": "Wanla",
   "webDir": "www",
   "backgroundColor": "#FFF7EC",
   "android": {
@@ -11,7 +11,7 @@
   },
   "plugins": {
     "LocalNotifications": {
-      "iconColor": "#E8622C"
+      "iconColor": "#D8352A"
     }
   }
 }

@@ -1,6 +1,6 @@
 # สร้างไฟล์แอป iPhone แบบยังไม่เซ็น (.ipa) บนเครื่อง Mac ในคลาวด์ของ GitHub
 # ใช้ทดสอบผ่าน AltStore/SideStore (เซ็นด้วย Apple ID ฟรีตอนติดตั้ง อายุ 7 วัน)
-# ดาวน์โหลด: https://github.com/<owner>/<repo>/releases/download/ios-latest/tiewjeen-unsigned.ipa
+# ดาวน์โหลด: https://github.com/<owner>/<repo>/releases/download/ios-latest/wanla-unsigned.ipa
 name: iOS IPA (unsigned)
 on:
   workflow_dispatch:
@@ -35,18 +35,18 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry tiewjeen-unsigned.ipa Payload && ls -lh tiewjeen-unsigned.ipa
+          zip -qry wanla-unsigned.ipa Payload && ls -lh wanla-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: tiewjeen-unsigned-ipa
-          path: tiewjeen-unsigned.ipa
+          name: wanla-unsigned-ipa
+          path: wanla-unsigned.ipa
           retention-days: 30
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ios-latest
-          name: "เที่ยวจีน · iPhone ทดสอบ (ยังไม่เซ็น · ใช้กับ AltStore)"
+          name: "Wanla · iPhone ทดสอบ (ยังไม่เซ็น · ใช้กับ AltStore)"
           body: "ไฟล์ทดสอบล่าสุดจาก commit ${{ github.sha }} · ติดตั้งด้วย AltStore/SideStore (เซ็นด้วย Apple ID ตอนติดตั้ง ต่ออายุทุก 7 วัน) · ไม่ใช่ไฟล์สำหรับ App Store"
           prerelease: true
           make_latest: false
-          files: tiewjeen-unsigned.ipa
+          files: wanla-unsigned.ipa
 

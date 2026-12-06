@@ -1,4 +1,4 @@
-package com.tiewjeen.app;
+package app.wanla;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
