@@ -121,7 +121,7 @@ function renderHero() {
   $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พัก</span>` : ""}`;
 }
 function renderChips() {
-  $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}</span><span class="t">${esc(d.title)}</span></button>`).join("") + `<button class="chip add" data-addday="1" aria-label="เพิ่มวัน"><span class="d">＋</span><span class="t">เพิ่มวัน</span></button>`;
+  $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}${(w => w ? ` <small class="cw">${w}</small>` : "")(typeof wxIcon === "function" ? wxIcon(i) : "")}</span><span class="t">${esc(d.title)}</span></button>`).join("") + `<button class="chip add" data-addday="1" aria-label="เพิ่มวัน"><span class="d">＋</span><span class="t">เพิ่มวัน</span></button>`;
   const on = $("#chips .on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
 }
 
@@ -284,7 +284,7 @@ function renderDays() {
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${dayClock}${prog}</div>
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}<div id="wx-box">${weatherHTML(cur)}</div>${dayClock}${prog}</div>
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
@@ -304,8 +304,10 @@ function renderDays() {
     BM.attach("day", document.getElementById("daymap-ph"), { height: 440, city: webMap ? "_web" : city, center: first && GEO.gcj2wgs(first.ll), onFail: () => { WEBMAP_DEAD = true; if (view === "days") renderDays(); } }, dayMapInit);
     dayMapUpdate(); if (cityMap) refreshOfflineBars();
   }
+  const di = cur;
+  loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = weatherHTML(di); if (!wxChipsDone) { wxChipsDone = true; renderChips(); } });
 }
-let WEBMAP_DEAD = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
+let WEBMAP_DEAD = false, wxChipsDone = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
 window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
 
 function dayMapInit(o) {
