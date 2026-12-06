@@ -314,7 +314,7 @@ function knownSpot(zh) {
   for (const c of Object.keys(SUGGEST)) { const s = SUGGEST[c].find(x => x.zh === zh); if (s) return { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s) }; }
   return findPlacesInText(zh).find(s => s.zh === zh) || null;
 }
-const aiqPlaces = j => ((j.result && j.result.places) || []).filter(x => x && x.zh).slice(0, 30).map(x => {
+const aiqPlaces = j => ((j.result && j.result.places) || []).filter((x, i, all) => x && x.zh && all.findIndex(y => y && y.zh === x.zh) === i).slice(0, 30).map(x => {
   const k = knownSpot(x.known) || knownSpot(x.zh);
   return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
 });
