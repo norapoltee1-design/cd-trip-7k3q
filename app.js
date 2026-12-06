@@ -145,7 +145,7 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
-  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div>${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${isExtra ? "" : timeChipHTML(p, p._t, i)}<p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div>${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${isExtra ? "" : timeChipHTML(p, p._t, i)}<p class="desc">${esc(p.desc || "")}</p>${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
 }
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
@@ -284,7 +284,7 @@ function renderDays() {
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}<div id="wx-box">${weatherHTML(cur)}</div>${dayClock}${prog}</div>
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}<div id="wx-box">${weatherHTML(cur)}</div>${holidayDayHTML(cur)}${dayClock}${prog}</div>
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
@@ -356,7 +356,7 @@ function renderNotes() {
   S.checks = S.checks || {};
   const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
-  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${isNative ? "" : installCardHTML()}${notiCardHTML()}
+  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${accountCardHTML()}${holidayCardHTML()}${isNative ? "" : installCardHTML()}${notiCardHTML()}
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
@@ -381,11 +381,12 @@ function renderNotes() {
   <div class="section-title">เรื่องควรรู้</div>
   <div class="card"><div class="panel"><div class="warn">Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต</div></div></div>
   <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
-  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์) ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
+  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">${ACCT && cloudOn() ? "ทริปของบัญชีนี้ซิงก์กับคลาวด์เมื่อมีเน็ต แต่ควรสำรองไว้เองอีกชั้นก่อนเดินทาง" : "ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์)"} ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
     <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
   <div class="section-title">เกี่ยวกับแอป</div>
   <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
   if (!isNative) refreshInstallCard();
+  bindAccountCard(); bindHolidayCard();
   const nt = $("#noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
   $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };

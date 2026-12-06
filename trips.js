@@ -1,6 +1,6 @@
 /* ===== หลายทริป (แบบ Wanderlog): สถานะ, หน้าเลือกทริป, ฟอร์มทริป/วัน =====
    S = ข้อมูลของทริปที่เปิดอยู่ (อ้างอิงเดียวกับ ALL.trips[i].data) โค้ดส่วนอื่นใช้ S เหมือนเดิม */
-const KEY2 = "cd-trips-v1", OLDKEY = "cd-trip-v1";
+const KEY2 = typeof acctKey === "function" ? acctKey("cd-trips-v1") : "cd-trips-v1", OLDKEY = "cd-trip-v1";   // ผู้ล็อกอินมีที่เก็บข้อมูลแยกต่อบัญชี (accounts.js)
 const clone = o => JSON.parse(JSON.stringify(o));
 const PALETTE = ["#3F5FA8", "#D63A2F", "#C98A1B", "#0F7A70", "#7A4FB5", "#E0638A", "#2E8B57", "#B5651D"];
 const TH_DOW = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์"];

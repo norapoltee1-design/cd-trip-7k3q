@@ -1,0 +1,8 @@
+/* ตั้งค่าระบบบัญชีออนไลน์ (Supabase) — เว้นว่างไว้ = แอปทำงานแบบผู้เยี่ยมชม ข้อมูลอยู่ในเครื่องอย่างเดียว
+   วิธีเปิด: ดู supabase/README.md แล้วใส่ Project URL กับ anon key (ค่า anon เป็นคีย์สาธารณะ ใส่ในแอปได้ ไม่ใช่ความลับ)
+   ห้ามใส่ service_role key ที่นี่เด็ดขาด */
+window.WANLA_CFG = {
+  supabaseUrl: "",       // เช่น "https://xxxxxxxx.supabase.co"
+  supabaseAnonKey: "",   // anon / publishable key
+  oauth: []              // เปิดปุ่มเมื่อตั้งค่าที่ Supabase แล้ว: "google", "apple" (ใช้ได้บนเว็บ; ในแอปมือถือยังไม่รองรับ)
+};

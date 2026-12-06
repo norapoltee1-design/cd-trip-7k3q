@@ -1,7 +1,7 @@
 /* ===== ความสามารถของเครื่อง: ใช้ได้ทั้งเว็บ (PWA) และแอปจริงที่ห่อด้วย Capacitor =====
    ในแอปจริงใช้ปลั๊กอินของเครื่อง (Geolocation, LocalNotifications, Share, Haptics, Preferences, AppLauncher)
    บนเว็บใช้ความสามารถของเบราว์เซอร์แทนเท่าที่มี */
-const APP_VERSION = "1.0.0-beta (v41)";
+const APP_VERSION = "1.0.0-beta (v43)";
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => (isNative && CAP.Plugins && CAP.Plugins[n]) || null;
@@ -134,11 +134,38 @@ if (typeof save === "function") {
 })();
 
 /* ---------- ในแอปจริง: ลิงก์ภายนอก (Amap, Trip.com, FlightAware) เปิดด้วยแอป/เบราว์เซอร์ของเครื่อง ---------- */
+/* แปลงลิงก์เว็บ Amap / 小红书 เป็นลิงก์เปิดแอปตรงๆ (ไม่ผ่านเบราว์เซอร์) · ไม่รู้จัก/ทำไม่ได้ = null แล้วใช้ลิงก์เว็บตามเดิม
+   พิกัดในแอปเป็น GCJ-02 ตรงกับ Amap อยู่แล้ว จึงใส่ dev=0 (ไม่ต้องแปลงซ้ำ) */
+function appLinkFor(url) {
+  try {
+    const u = new URL(url), q = u.searchParams, ios = typeof OS !== "undefined" && OS === "ios", enc = encodeURIComponent;
+    if (u.hostname === "www.xiaohongshu.com" && q.get("keyword")) return "xhsdiscover://search/result?keyword=" + enc(q.get("keyword"));
+    if (u.hostname !== "uri.amap.com") return null;
+    const pt = s => { const a = String(s || "").split(","); return a.length >= 2 && isFinite(a[0]) && isFinite(a[1]) ? { lng: a[0], lat: a[1], name: a.slice(2).join(",") } : null; };
+    const src = "sourceApplication=Wanla", T = { car: 0, bus: 1, walk: 2, ride: 3 };
+    if (u.pathname === "/navigation") {
+      const to = pt(q.get("to")), from = pt(q.get("from")); if (!to) return null;
+      const t = T[q.get("mode")] ?? 1;
+      const s = from ? (ios ? `&sid=BGVIS1&slat=${from.lat}&slon=${from.lng}&sname=${enc(from.name)}` : `&slat=${from.lat}&slon=${from.lng}&sname=${enc(from.name)}`) : "";
+      return ios ? `iosamap://path?${src}${s}&did=BGVIS2&dlat=${to.lat}&dlon=${to.lng}&dname=${enc(to.name)}&dev=0&t=${t}`
+        : `androidamap://route?${src}${s}&dlat=${to.lat}&dlon=${to.lng}&dname=${enc(to.name)}&dev=0&t=${t}`;
+    }
+    if (u.pathname === "/marker" && q.get("position")) {
+      const p = pt(q.get("position")); if (!p) return null;
+      return `${ios ? "iosamap" : "androidamap"}://viewMap?${src}&poiname=${enc(q.get("name") || "")}&lat=${p.lat}&lon=${p.lng}&dev=0`;
+    }
+    if (u.pathname === "/search" && q.get("keyword")) return `${ios ? "iosamap" : "androidamap"}://poi?${src}&keywords=${enc(q.get("keyword"))}&dev=0`;
+  } catch (e) { }
+  return null;
+}
+async function openExternal(url) {
+  const AL = plug("AppLauncher"), B = plug("Browser"), app = appLinkFor(url);
+  if (AL && app) { try { const r = await AL.openUrl({ url: app }); if (!r || r.completed !== false) return; } catch (e) { } }   // เปิดแอปไม่ได้ (ยังไม่ติดตั้ง) → ใช้ลิงก์เว็บ
+  if (AL) AL.openUrl({ url }).catch(() => B ? B.open({ url }) : window.open(url, "_blank"));
+  else if (B) B.open({ url }); else window.open(url, "_blank");
+}
 if (isNative) document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
   const url = a.href; if (!/^https?:/i.test(url) || url.startsWith(location.origin)) return;
-  e.preventDefault();
-  const AL = plug("AppLauncher"), B = plug("Browser");
-  if (AL) AL.openUrl({ url }).catch(() => B ? B.open({ url }) : window.open(url, "_blank"));
-  else if (B) B.open({ url }); else window.open(url, "_blank");
+  e.preventDefault(); openExternal(url);
 }, true);
