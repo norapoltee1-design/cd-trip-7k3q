@@ -517,7 +517,12 @@ document.addEventListener("click", e => {
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
   if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
   if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; if (confirm("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?")) { a.splice(i, 1); save(); renderDays(); } return; }
-  if (t.dataset.addx) { const x = S.days[cur].extra.splice(+t.dataset.addx, 1)[0]; delete x.kind; S.days[cur].points.push(x); save(); renderDays(); toast("เพิ่มเข้าแผนแล้ว"); return; }
+  if (t.dataset.addx) {   // แทรกต่อจากจุดที่ใกล้ที่สุดในวัน (ไม่ต่อท้ายเสมอ กันเส้นทางวิ่งกลับไปกลับมา)
+    const day = S.days[cur], x = day.extra.splice(+t.dataset.addx, 1)[0]; delete x.kind;
+    let at = day.points.length;
+    if (x.ll) { let bd = 1e9; day.points.forEach((p, i) => { if (p.ll) { const d = km(p.ll, x.ll); if (d < bd) { bd = d; at = i + 1; } } }); }
+    day.points.splice(at, 0, x); save(); renderDays(); toast("เพิ่มเข้าแผนแล้ว (ต่อจากจุดที่ใกล้ที่สุด ลาก ⠿ ย้ายได้)"); return;
+  }
   if (t.dataset.ex) { S.expenses.splice(+t.dataset.ex, 1); save(); renderNotes(); return; }
   if (t.id === "b-edit") { editing = !editing; renderDays(); return; }
   if (t.id === "b-add") return addPlaceDialog();

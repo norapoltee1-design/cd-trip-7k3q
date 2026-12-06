@@ -87,13 +87,13 @@ function findAnchors() {
 async function findPlaces(q, anchor) {
   q = q.trim(); if (!q) return { word: null, list: [] };
   const word = FIND_WORDS.find(w => w.re.test(q)) || null;
-  const city = cityAt(anchor.ll) || (CITIES[tripCity()] ? tripCity() : null);
+  const city = (anchor.ll && cityAt(anchor.ll)) || (CITIES[tripCity()] ? tripCity() : null);
   // ชื่อเทียบได้ทั้งตรงตัว และแบบไม่สนช่องว่าง/ขีด (พิมพ์ "xiaolongkan" เจอ "Xiao Long Kan", "kuanzhai" เจอ "Kuanzhai Alley")
   const ql = q.toLowerCase(), qn = normName(q);
   const byName = s => s && (String(s).toLowerCase().includes(ql) || (qn.length >= 3 && normName(s).includes(qn)));
   const hitZh = zh => word && word.zh.some(k => zh.includes(k)) && !(word.not || []).some(k => zh.includes(k));
   const out = [], seen = new Set();
-  const add = x => { const k = x.zh + "|" + x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3); if (seen.has(k)) return; seen.add(k); x.d = km(anchor.ll, x.ll); out.push(x); };
+  const add = x => { const k = x.zh + "|" + x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3); if (seen.has(k)) return; seen.add(k); x.d = anchor.ll ? km(anchor.ll, x.ll) : 0; out.push(x); };
   // ที่เที่ยวแนะนำ (ทุกเมือง ค้นด้วยชื่อ)
   Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en);
@@ -130,23 +130,27 @@ async function photonSearch(q, anchor) {
   if (navigator.onLine === false) return [];
   try { photonCtl && photonCtl.abort(); } catch (e) { }
   photonCtl = new AbortController();
-  const w = GEO.gcj2wgs(anchor.ll), f4 = n => n.toFixed(4);
-  const bbox = [w[0] - 1.2, w[1] - .9, w[0] + 1.2, w[1] + .9].map(f4).join(",");   // เฉพาะรอบเมือง (~100 กม.) ไม่เอาที่อื่นในโลก
+  const f4 = n => n.toFixed(4);
+  let near = "";
+  if (anchor.ll) {   // เฉพาะรอบเมือง (~100 กม.) ไม่เอาที่อื่นในโลก
+    const w = GEO.gcj2wgs(anchor.ll);
+    near = `&lat=${f4(w[1])}&lon=${f4(w[0])}&bbox=${[w[0] - 1.2, w[1] - .9, w[0] + 1.2, w[1] + .9].map(f4).join(",")}`;
+  }
   try {
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${f4(w[1])}&lon=${f4(w[0])}&bbox=${bbox}&limit=8`, { signal: photonCtl.signal });
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}${near}&limit=8`, { signal: photonCtl.signal });
     if (!r.ok) return [];
     const j = await r.json();
     return (j.features || []).map(f => {
       const p = f.properties || {}, c = f.geometry && f.geometry.coordinates; if (!c || !p.name) return null;
       const ll = GEO.wgs2gcj([c[0], c[1]]), where = [p.district, p.city].filter(Boolean).join(" · ");
       const [ic, lab, tag] = osmTypeTh(p.osm_key, p.osm_value);
-      return { web: true, name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: km(anchor.ll, ll) };
+      return { web: true, name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: anchor.ll ? km(anchor.ll, ll) : 0 };
     }).filter(Boolean).filter((x, i, a) => !a.slice(0, i).some(y => y.name === x.name && km(y.ll, x.ll) < .4));   // ชื่อซ้ำที่จุดเดียวกัน (สถานี/อาคาร/ชานชาลา)
   } catch (e) { return []; }
 }
 /* โหลดข้อมูลร้านของเมืองในทริปไว้ล่วงหน้า (ใช้ค้นตอนออฟไลน์ได้) */
 setTimeout(() => { try { const c = tripCity(); if (CITIES[c]) loadFood(c); } catch (e) { } }, 4000);
-const amapNear =(kw, ll) => `https://uri.amap.com/search?keyword=${encodeURIComponent(kw)}&center=${ll[0]},${ll[1]}&view=map&coordinate=gaode&callnative=1`;
+const amapNear = (kw, ll) => `https://uri.amap.com/search?keyword=${encodeURIComponent(kw)}${ll ? `&center=${ll[0]},${ll[1]}` : ""}&view=map&coordinate=gaode&callnative=1`;
 
 /* กล่องค้นหาในหน้าต่างเพิ่มสถานที่ onPick(x) = เติมฟอร์ม, onAdd(x) = เพิ่มเข้าแผนทันที */
 function findBoxHTML() {
@@ -160,24 +164,24 @@ function bindFindBox(onPick, onAdd, onToggle) {
   const inp = $("#fd-q"), res = $("#fd-res"), sel = $("#fd-a"), an = findAnchors();
   if (!inp) return;
   let seq = 0, timer = null, last = { list: [] };
-  const anchor = () => an[sel ? +sel.value : 0] || an[0];
-  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span><span class="fd-links"><a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a><a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
+  const anchor = () => an[sel ? +sel.value : 0] || an[0] || { ll: null, label: "" };   // ไม่มีจุดอ้างอิง (เมืองอื่น วันว่าง) = ค้นตามชื่ออย่างเดียว
+  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}${anchor().ll ? `<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span>` : ""}<span class="fd-links"><a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a><a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
   const draw = (r, web, loadingWeb) => {
     const q = inp.value.trim(), a = anchor();
     if (!q) { res.innerHTML = ""; onToggle && onToggle(false); return; }
     onToggle && onToggle(true);
     const all = r.list.concat(web.filter(w => !r.list.some(x => x.zh === w.zh && Math.abs(x.d - w.d) < .2))); last = { list: all };
     const kw = r.word ? (r.word.zh[0] || r.word.th) : q;
-    res.innerHTML = `${r.word ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
+    res.innerHTML = `${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
       <div class="sg-list">${all.length ? all.map(row).join("") : `<p class="mut" style="margin:6px 2px">${loadingWeb ? "กำลังค้นออนไลน์…" : "ไม่พบในข้อมูลของแอป ลองค้นใน Amap ด้านล่าง หรือพิมพ์ชื่อจีน"}</p>`}</div>
-      <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน Amap รอบจุดนี้ (มีรีวิว/คะแนน)</a>
+      <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน Amap${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
       <p class="mut" style="margin:6px 2px 0;font-size:11px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง · รูปที่เที่ยวจาก Wikimedia Commons (แตะรูปเพื่อดูผู้ถ่าย) ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {
     const my = ++seq, q = inp.value.trim(), a = anchor();
     const r = await findPlaces(q, a); if (my !== seq) return;
     // ค้นออนไลน์เสริม: ค้นตามชื่อเสมอ / ค้นตามประเภทเมื่อข้อมูลในเครื่องได้น้อย (ใช้คำจีน เช่น 奥特莱斯)
-    const wantWeb = q.length >= 2 && navigator.onLine !== false && (!r.word || r.list.length < 5);
+    const wantWeb = q.length >= 2 && navigator.onLine !== false && (!r.word || (r.list.length < 5 && !!a.ll));   // หาตามประเภทต้องมีจุดอ้างอิง ไม่งั้นได้ร้านทั่วโลก
     draw(r, [], wantWeb && r.list.length < 5);
     if (wantWeb) { const web = await photonSearch(r.word && r.word.zh[0] ? r.word.zh[0] : q, a); if (my !== seq) return; draw(r, web, false); }
   };
