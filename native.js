@@ -80,7 +80,8 @@ async function scheduleNotis() {
   try { const pend = await L.getPending(); if (pend.notifications && pend.notifications.length) await L.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) }); } catch (e) { }
   if (!notiOn()) return 0;
   const list = [], now = Date.now(); let id = 1;
-  const push = (date, title, body) => { if (date.getTime() > now + 60e3) list.push({ id: id++, title, body, schedule: { at: date } });   // ไม่ขอสิทธิ์ exact alarm (Google Play จำกัด) อาจคลาดเคลื่อนไม่กี่นาที };
+  // ไม่ขอสิทธิ์ exact alarm (Google Play จำกัด) เวลาแจ้งเตือนอาจคลาดเคลื่อนไม่กี่นาที
+  const push = (date, title, body) => { if (date.getTime() > now + 60e3) list.push({ id: id++, title, body, schedule: { at: date } }); };
   S.days.forEach((day, di) => {
     const iso = tripISO(di), seq = sequence(day), TL = dayTimeline(day, di), nm = p => String(p.name).split(" · ")[0];
     const fi = TL.findIndex(r => r.dep != null || r.arr != null);

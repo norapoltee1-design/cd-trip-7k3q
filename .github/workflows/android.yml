@@ -22,6 +22,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+      - name: Syntax check (กันไฟล์ JS พังหลุดออกไป)
+        run: for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done
       - run: node scripts/build-www.mjs
       - run: npx cap sync android
       - name: Build debug APK

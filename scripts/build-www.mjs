@@ -8,7 +8,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "www");
 const sw = readFileSync(join(root, "sw.js"), "utf8");
 const files = JSON.parse("[" + sw.match(/FILES = \[(.*?)\]/s)[1] + "]").filter(f => f !== "./");
-const extra = readdirSync(root).filter(f => f.endsWith(".pmtiles"));   // แผนที่ออฟไลน์ติดมากับแอป
+// แผนที่ออฟไลน์ที่ติดมากับแอป = เมืองที่ตั้ง bundled: true ใน cities.js (เมืองอื่นโหลดจากเว็บของแอป)
+const citiesSrc = readFileSync(join(root, "cities.js"), "utf8");
+const extra = [...citiesSrc.matchAll(/file:\s*"([^"]+\.pmtiles)"[^}]*bundled:\s*true/g)].map(m => m[1]);
+void readdirSync;
 const dirs = ["food"];
 
 rmSync(out, { recursive: true, force: true });

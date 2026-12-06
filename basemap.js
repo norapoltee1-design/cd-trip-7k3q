@@ -1,6 +1,9 @@
 /* แผนที่ถนนออฟไลน์หลายเมือง: MapLibre GL + PMTiles (ข้อมูล © OpenStreetMap contributors, ไทล์จาก Protomaps)
    - แต่ละเมืองมีไฟล์ <เมือง>.pmtiles (zoom 0-15) ดาวน์โหลดเก็บแยกเมืองได้
    - ไม่มีป้ายชื่อถนนบนแผนที่ เพราะต้องใช้ไฟล์ฟอนต์จีนขนาดใหญ่ ป้ายชื่อทั้งหมดมาจากสถานที่/สถานีของเรา */
+/* ที่อยู่ไฟล์แผนที่: เว็บ = ไฟล์ข้างๆ หน้าเว็บ · แอปจริง = ในแอป (เมืองที่ติดมา) หรือดึงจากเว็บของแอป (เมืองอื่น) */
+const MAP_REMOTE = "https://norapoltee1-design.github.io/cd-trip-7k3q/";
+const mapSrc = ci => (typeof isNative !== "undefined" && isNative && !ci.bundled) ? MAP_REMOTE + ci.file : ci.file;
 const BM = (() => {
   const CACHE = "cd-map-v1";
   const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
@@ -24,7 +27,7 @@ const BM = (() => {
     if (offlineAdded.has(file)) return true;
     let f = await loadOffline(file);
     // แอปจริง: ไฟล์แผนที่ติดมากับแอป อ่านทั้งไฟล์จากในเครื่อง (ไม่ต้องพึ่ง Range/Cache Storage)
-    if (!f && typeof isNative !== "undefined" && isNative) { try { const r = await fetch(file); if (r.ok) f = new File([await r.blob()], file); } catch (e) { } }
+    if (!f && typeof isNative !== "undefined" && isNative && Object.values(CITIES).some(c => c.file === file && c.bundled)) { try { const r = await fetch(file); if (r.ok) f = new File([await r.blob()], file); } catch (e) { } }
     if (f) { proto.add(new pmtiles.PMTiles(new pmtiles.FileSource(f))); offlineAdded.add(file); return true; }
     return false;
   }
@@ -121,10 +124,10 @@ const BM = (() => {
       const el = document.createElement("div");
       el.className = "bmap"; el.style.height = (opts && opts.height || 420) + "px";
       o = inst[key] = { el, city, map: null, loaded: false, onLoad: [], markers: [] };
-      ensureOffline(ci.file).then(() => {
+      ensureOffline(ci.file).then(has => {
         if (inst[key] !== o) return;
         const b = ci.bbox, pad = .15;
-        const m = new maplibregl.Map({ container: el, style: style(ci.file), center: ci.center, zoom: ci.zoom, minZoom: 8, maxZoom: 17.5, maxBounds: [[b[0] - pad, b[1] - pad], [b[2] + pad, b[3] + pad]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+        const m = new maplibregl.Map({ container: el, style: style(has ? ci.file : mapSrc(ci)), center: ci.center, zoom: ci.zoom, minZoom: 8, maxZoom: 17.5, maxBounds: [[b[0] - pad, b[1] - pad], [b[2] + pad, b[3] + pad]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
         m.touchZoomRotate.disableRotation();
         o.map = m;
         m.on("load", () => { o.loaded = true; init && init(o); o.onLoad.forEach(f => f(o)); o.onLoad = []; });
@@ -142,7 +145,7 @@ const BM = (() => {
   /* ดาวน์โหลดไฟล์แผนที่ของเมืองเก็บไว้ใช้ออฟไลน์ */
   async function download(city, onProgress) {
     const file = CITIES[city].file;
-    const r = await fetch(file, { cache: "no-store" });
+    const r = await fetch(mapSrc(CITIES[city]), { cache: "no-store" });
     if (!r.ok) throw new Error("http " + r.status);
     const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress && onProgress(got, total); }
@@ -162,7 +165,7 @@ const BM = (() => {
 function offlineBarHTML() { return `<div class="offbar" data-offbar><span class="off-t">กำลังตรวจสถานะแผนที่ออฟไลน์…</span></div>`; }
 async function refreshOfflineBars() {
   const city = tripCity(), ci = CITIES[city]; if (!ci) return;
-  if (typeof isNative !== "undefined" && isNative) {   // แอปจริง: แผนที่ติดมากับแอปแล้ว
+  if (typeof isNative !== "undefined" && isNative && ci.bundled) {   // แอปจริง: แผนที่ติดมากับแอปแล้ว
     document.querySelectorAll("[data-offbar]").forEach(b => { b.innerHTML = `<span class="off-t">✓ แผนที่ถนน${ci.th}ติดมากับแอป ใช้ออฟไลน์ได้เลย</span>`; });
     return;
   }
