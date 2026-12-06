@@ -384,7 +384,7 @@ function renderNotes() {
   <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์) ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
     <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
   <div class="section-title">เกี่ยวกับแอป</div>
-  <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img src="icon-192.png" alt="" width="36" height="36"><span><img src="brand/wordmark.png" alt="Wanla" height="16"><br><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></span></div></div>`;
+  <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
   if (!isNative) refreshInstallCard();
   const nt = $("#noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };

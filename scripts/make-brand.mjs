@@ -1,6 +1,6 @@
 // สร้างไอคอน/โลโก้ Wanla ทุกขนาด (เว็บ, Android, iOS, splash) จากไฟล์โลโก้ต้นฉบับของเจ้าของแอป
 // ต้นฉบับ: brand/source/app-icon.png (ไอคอนแอปพื้นทอง มุมมน), icon-calendar.png (ปฏิทินพื้นโปร่งใส),
-//          logo-dark.png (โลโก้แนวนอนพื้นดำ ตัวอักษร wanla สีขาว)
+//          logo-light.png (โลโก้แนวนอนพื้นขาว wanla แดง), logo-dark.png (โลโก้แนวนอนพื้นดำ wanla ขาว)
 // ใช้: npm i --no-save sharp && node scripts/make-brand.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -53,15 +53,22 @@ const splash = async (w, h, isDark) => {
 };
 const out = async (buf, f) => fs.writeFileSync(f, await sharp(buf).png({ compressionLevel: 9 }).toBuffer());
 
-// ไฟล์แบรนด์สำหรับใช้ในแอปและงานอื่น
-fs.writeFileSync(path.join(root, "brand/wordmark.png"), await wordAt(WORD_RED, 96));
-fs.writeFileSync(path.join(root, "brand/wordmark-white.png"), await wordAt(WORD_WHITE, 96));
-{ // โลโก้แนวนอนพื้นโปร่งใส (ปฏิทิน + wanla แดง)
-  const H = 300, cal = await sharp(src("icon-calendar.png")).resize(H, H).png().toBuffer();
-  const wm = await wordAt(WORD_RED, H * 0.62), wmW = (await sharp(wm).metadata()).width;
-  fs.writeFileSync(path.join(root, "brand/Wanla-logo.png"), await solid(H + 40 + wmW, H, { r: 0, g: 0, b: 0, alpha: 0 }).composite([{ input: cal, left: 0, top: 0 }, { input: wm, left: H + 40, top: Math.round(H * 0.24) }]).png().toBuffer());
-}
-fs.copyFileSync(src("logo-dark.png"), path.join(root, "brand/Wanla-logo-dark.png"));
+// โลโก้แนวนอน: ลบเฉพาะพื้นรอบนอก (เติมสีจากขอบภาพ) ให้โปร่งใส ด้านในปฏิทินยังทึบเหมือนเดิม
+const knockout = async (file, height) => {
+  const { data: px, info: I } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = I.width, H = I.height, bg = px.slice(0, 3), seen = new Uint8Array(W * H), q = [];
+  const near = p => Math.abs(px[p * 4] - bg[0]) + Math.abs(px[p * 4 + 1] - bg[1]) + Math.abs(px[p * 4 + 2] - bg[2]) < 60;
+  for (let x = 0; x < W; x++) q.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) q.push(y * W, y * W + W - 1);
+  while (q.length) {
+    const p = q.pop(); if (seen[p] || !near(p)) continue;
+    seen[p] = 1; px[p * 4 + 3] = 0;
+    const x = p % W; if (x > 0) q.push(p - 1); if (x < W - 1) q.push(p + 1); if (p >= W) q.push(p - W); if (p < W * (H - 1)) q.push(p + W);
+  }
+  return sharp(px, { raw: { width: W, height: H, channels: 4 } }).trim({ threshold: 0 }).resize({ height }).png({ compressionLevel: 9 }).toBuffer();
+};
+fs.writeFileSync(path.join(root, "brand/Wanla-logo.png"), await knockout(src("logo-light.png"), 160));
+fs.writeFileSync(path.join(root, "brand/Wanla-logo-dark.png"), await knockout(src("logo-dark.png"), 160));
 fs.copyFileSync(src("app-icon.png"), path.join(root, "brand/Wanla-app-icon.png"));
 
 // เว็บ / PWA (icon.svg = ห่อ PNG ไว้ เพื่อให้ลิงก์เดิมใช้ได้)

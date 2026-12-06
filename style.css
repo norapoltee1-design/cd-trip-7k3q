@@ -152,8 +152,11 @@ body.ob-open{overflow:hidden}
 .ob-slide{flex:0 0 100%;scroll-snap-align:center;overflow-y:auto;padding:72px 28px 16px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .ob-ic{width:132px;height:132px;border-radius:40px;background:var(--accent-2);display:grid;place-items:center;font-size:68px;margin:6vh 0 18px;box-shadow:var(--shadow)}
 .ob-ic.logo{overflow:hidden;background:#F2B233}.ob-ic.logo img{width:100%;height:100%;display:block}
-.brandmark{display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-right:130px}.brandmark img:first-child{border-radius:6px}.brandmark img{display:block}
-.about-brand{display:flex;align-items:center;gap:10px;margin-top:4px}.about-brand>img{border-radius:9px}.about-brand img{vertical-align:middle}
+.brandmark{display:flex;align-items:center;margin-bottom:6px;padding-right:130px}.brandmark img{display:block;height:24px;width:auto}
+.about-brand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:4px}.about-brand img{height:30px;width:auto}
+.logo-d{display:none!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-l{display:none!important}:root:not([data-theme="light"]) .logo-d{display:block!important}}
+:root[data-theme="dark"] .logo-l{display:none!important}:root[data-theme="dark"] .logo-d{display:block!important}
 .ob-step{font-size:13px;color:var(--muted)}
 .ob-slide h2{margin:6px 0 16px;font-size:24px;line-height:1.3}
 .ob-slide ul{margin:0;padding:0;list-style:none;max-width:420px;text-align:left;display:flex;flex-direction:column;gap:10px}
