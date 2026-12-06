@@ -463,3 +463,4 @@ input.dmy{letter-spacing:.5px}
 .pf-more{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.pf-more summary{cursor:pointer;font-size:14px;color:var(--accent-ink);padding:6px 0}
 .nm-quick{margin:8px 0}
 dialog#dlg:not(.sheet) #ay-y{min-height:44px}
+.bk-list{margin:0 0 8px;padding-left:20px;line-height:1.65;font-size:14px}.bk-out{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:6px 0}

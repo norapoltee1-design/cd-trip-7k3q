@@ -169,6 +169,7 @@ function openSheet(idx) {
   if (k !== "air") B("💬", "ถามทางเป็นภาษาจีน", `data-ask="${esc(p.zh)}"`);
   B("📋", "คัดลอกชื่อจีน", `data-copy="${esc(p.zh)}"`);
   if (k !== "air" && enName(p)) B("🔤", "คัดลอกชื่ออังกฤษ (" + esc(enName(p)) + ")", `data-copy="${esc(enName(p))}"`);
+  if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("🍽", "จองร้าน / หาราคาดี (สมาชิก)", `data-book="${idx}"`);
   if (k === "stop" && !isExtra) B("✏️", "แก้ไขสถานที่นี้", `data-edit="${i}"`);
   sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div><div class="sh-list">${it.join("")}</div>`);
 }
