@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["**.md", ".github/workflows/ios.yml"]
+    paths-ignore: ["**.md", ".github/workflows/ios.yml", "ios/**"]
 permissions:
   contents: write   # อัปโหลด APK ขึ้นหน้า Releases (ลิงก์ดาวน์โหลดตรง)
 jobs:
