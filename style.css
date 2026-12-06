@@ -329,3 +329,32 @@ input.fld,select.fld{width:100%;min-height:46px;border:1.5px solid var(--line);b
 .mt-lab{fill:var(--fg);paint-order:stroke;stroke:var(--map);stroke-width:3px;stroke-linejoin:round;font-weight:500;pointer-events:none}
 #mtmap{border-radius:18px;overflow:hidden;cursor:grab}
 @media (prefers-reduced-motion:reduce){.route-anim{animation:none}.stop,.prog-bar i{transition:none}}
+
+/* ===== แท็บเล็ต / จอใหญ่ ===== */
+@media (min-width:700px){
+  .hero,.chips{padding-left:max(18px,calc((100vw - 1200px) / 2));padding-right:max(18px,calc((100vw - 1200px) / 2))}
+  dialog{width:560px}
+  /* พูดจีน: ประโยค 2 คอลัมน์ */
+  #v-lang .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  /* กระเป๋า: การ์ดไฟลต์ 2 คอลัมน์ */
+  .fl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tabbar{justify-content:center}.tab{flex:0 1 180px}
+  .toast{bottom:calc(var(--tab-h) + 30px)}
+}
+/* แนวนอน/จอกว้าง: วัน = แผนที่ซ้าย (ติดจอ) + รายการขวา, หน้าอื่นจัดกลาง */
+@media (min-width:1000px){
+  main{max-width:1240px;padding:8px 24px 24px}
+  #v-metro,#v-lang,#v-notes,#v-trips{max-width:860px;margin:0 auto}
+  #v-days.on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-items:start}
+  #v-days>*{grid-column:2;min-width:0}
+  /* การ์ดหัววันแตกออก: แผนที่ไปซ้าย (ติดจอ สูงเต็มจอ) หัววัน/ปุ่มไปขวาเหนือรายการ */
+  #v-days>.card:first-child{display:contents}
+  #v-days>.card:first-child>.mapbox{grid-column:1;grid-row:1/span 60;position:sticky;top:78px;margin:0;padding:0!important}
+  #v-days>.card:first-child>.mapbox .bmap{height:calc(100vh - 78px - var(--tab-h) - 90px)!important;min-height:420px}
+  #v-days>.card:first-child>.mapbox .mapwrap.flat svg{max-height:calc(100vh - 78px - var(--tab-h) - 90px);width:auto;max-width:100%;margin:0 auto}
+  #v-days>.card:first-child>.day-head{background:var(--surface);border-radius:var(--r) var(--r) 0 0;box-shadow:var(--shadow);padding:16px 16px 6px}
+  #v-days>.card:first-child>.toolbar{background:var(--surface);border-radius:0 0 var(--r) var(--r);box-shadow:var(--shadow);margin-bottom:12px}
+  #v-days>.card:first-child>p.mut{background:var(--surface);margin:0!important;padding:0 16px 6px}
+  #v-days>.list:first-of-type,#v-days>.section-title:first-of-type{margin-top:0}
+  .fab{right:max(16px,calc((100vw - 1240px) / 2 + 16px))}
+}
