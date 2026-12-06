@@ -1,4 +1,31 @@
-/* ===== หน้าเริ่มต้น + /* ---------- สร้างทริปใหม่ ---------- */
+/* ===== หน้าเริ่มต้น + สร้างทริปใหม่ (เลือกวันไป-วันกลับ + หลายเมือง) ===== */
+const START_KEY = "cd-start-v1";
+const cityName = k => (CITIES[k] || {}).th || "เมืองอื่น";
+const tripCities = t => (t.cities && t.cities.length ? t.cities : [{ city: cityOf(t), days: t.data.days.length }]);
+
+function startScreen() {
+  if (document.getElementById("start")) return;
+  const el = document.createElement("div"); el.id = "start"; el.className = "start"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "เริ่มต้นใช้งาน Wanla");
+  el.innerHTML = `<div class="st-in">
+    <img class="st-logo logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="st-logo logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla">
+    <p class="st-tag">วางแผนเที่ยวจีนเป็นภาษาไทย<br><span class="mut">แผนที่ออฟไลน์ · รถไฟฟ้า · ปฏิทินวันหยุด · พูดจีน</span></p>
+    ${ACCT ? `<p class="st-hi">สวัสดี <b>${esc(ACCT.name || ACCT.email || "")}</b></p>` : ""}
+    <div class="st-btns">
+      <button class="btn primary" data-st="new" style="--c:var(--accent)">🧳 สร้างทริปใหม่</button>
+      ${ACCT ? "" : `<div class="st-row"><button class="btn" data-st="in">เข้าสู่ระบบ</button><button class="btn" data-st="up">สมัครสมาชิก</button></div>`}
+      <button class="btn ghost" data-st="demo">ดูทริปตัวอย่าง (เฉิงตู ปีใหม่)</button>
+    </div>
+    <p class="mut st-note">ไม่ต้องสมัครก็ใช้ได้ สมัครเมื่ออยากแยกข้อมูลของแต่ละคนและซิงก์ข้ามเครื่อง</p></div>`;
+  document.body.appendChild(el); document.body.classList.add("ob-open");
+  try { localStorage.setItem(START_KEY, "1"); } catch (e) { }
+  const close = () => { el.remove(); document.body.classList.remove("ob-open"); };
+  el.onclick = e => {
+    const b = e.target.closest("[data-st]"); if (!b) return; const k = b.dataset.st; close();
+    if (k === "new") tripWizard(); else if (k === "in") authDialog("in"); else if (k === "up") authDialog("up"); else show("days");
+  };
+}
+
+/* ---------- สร้างทริปใหม่ ---------- */
 function tripWizard() {
   const todayISO = isoOf(new Date());
   const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoOf(d); };
