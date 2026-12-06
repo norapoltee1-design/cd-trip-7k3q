@@ -65,7 +65,7 @@ function placeForm(idx, draft) {
     pickCb = ll => { pickCb = null; $("#pickbar").classList.add("hide"); placeForm(idx, Object.assign(d, { ll })); };
   };
   const del = $("#f-del");
-  if (del) del.onclick = () => { if (confirm("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?")) { day.points.splice(idx, 1); save(); $("#dlg").close(); renderDays(); } };
+  if (del) del.onclick = () => confirmDlg("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?", () => { day.points.splice(idx, 1); save(); renderDays(); });
   $("#f-ok").onclick = () => {
     const f = read();
     if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");

@@ -200,7 +200,7 @@ function flightForm(i) {
   dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div>${editing ? "" : ADDDAY_HTML}
     <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:#B8261D">ลบ</button>` : ""}</div>`);
   $("#fl-x").onclick = () => $("#dlg").close();
-  if (editing) $("#fl-del").onclick = () => { if (confirm("ลบเที่ยวบิน " + (f.no || "") + "?")) { S.flights.splice(i, 1); save(); $("#dlg").close(); renderAll(); } };
+  if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { S.flights.splice(i, 1); save(); renderAll(); });
   $("#fl-ok").onclick = () => {
     const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
     if (editing) Object.assign(S.flights[i], n); else S.flights.push(n);

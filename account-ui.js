@@ -42,7 +42,7 @@ function bindAccountCard() {
     g("nm-x").onclick = () => $("#dlg").close();
     g("nm-ok").onclick = async () => { const v = g("nm-v").value.trim(); if (!v) return toast("ใส่ชื่อ"); await acctRename(v); $("#dlg").close(); renderAcct(); };
   });
-  on("ac-out", () => { if (confirm("ออกจากระบบ? ข้อมูลของบัญชีนี้ยังอยู่ในเครื่องและบนคลาวด์ เข้าสู่ระบบใหม่แล้วจะกลับมา")) acctSignOut(); });
+  on("ac-out", () => confirmDlg("ออกจากระบบ? ข้อมูลของบัญชีนี้ยังอยู่ในเครื่องและบนคลาวด์ เข้าสู่ระบบใหม่แล้วจะกลับมา", acctSignOut, "ออกจากระบบ"));
   on("ac-del", deleteDialog);
 }
 

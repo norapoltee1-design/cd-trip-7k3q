@@ -462,3 +462,4 @@ input.dmy{letter-spacing:.5px}
 .dlg-back{display:inline-flex;align-items:center;margin:0 0 8px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
 .pf-more{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.pf-more summary{cursor:pointer;font-size:14px;color:var(--accent-ink);padding:6px 0}
 .nm-quick{margin:8px 0}
+dialog#dlg:not(.sheet) #ay-y{min-height:44px}

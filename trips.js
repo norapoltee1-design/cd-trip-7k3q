@@ -116,9 +116,9 @@ function tripForm(id) {
     ${t.cities && t.cities.length > 1 ? `<label class="flab">เมือง (หลายเมือง)</label><p class="mut" style="margin:0 0 10px;font-size:14px">${esc(t.cities.map(c => cityName(c.city) + " " + c.days + " วัน").join(" → "))}<br>เมืองของแต่ละวันตั้งตอนสร้างทริป หากต้องการเปลี่ยน ให้สร้างทริปใหม่</p>` : `<label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${cityOf(t) === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>`}
     <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:#B8261D">ลบทริปนี้</button>` : ""}</div>`);
   $("#t-x").onclick = () => $("#dlg").close();
-  if (t) $("#t-del").onclick = () => {
+  if (t) $("#t-del").onclick = async () => {
     if (ALL.trips.length < 2) return toast("ต้องมีอย่างน้อย 1 ทริป");
-    if (!confirm("ลบทริป \"" + t.name + "\" และข้อมูลทั้งหมดของทริปนี้? ย้อนกลับไม่ได้")) return;
+    if (!(await askYes("ลบทริป \"" + t.name + "\" และข้อมูลทั้งหมดของทริปนี้? ย้อนกลับไม่ได้", "ลบทริป", "ยกเลิก", true))) return;
     ALL.trips = ALL.trips.filter(x => x.id !== t.id);
     if (ALL.active === t.id) { ALL.active = ALL.trips[0].id; setActiveData(activeTrip().data); cur = 0; }
     save(); $("#dlg").close(); renderAll(); renderTrips(); toast("ลบทริปแล้ว");
@@ -157,8 +157,8 @@ function dayForm() {
   $("#y-x").onclick = () => $("#dlg").close();
   $("#y-ok").onclick = () => { d.title = $("#y-t").value.trim() || d.title; d.sum = $("#y-s").value.trim(); save(); $("#dlg").close(); renderChips(); renderDays(); };
   const del = $("#y-del");
-  if (del) del.onclick = () => {
-    if (!confirm("ลบ DAY " + d.no + " พร้อมสถานที่ทั้งหมดในวันนี้? ย้อนกลับไม่ได้")) return;
+  if (del) del.onclick = async () => {
+    if (!(await askYes("ลบ DAY " + d.no + " พร้อมสถานที่ทั้งหมดในวันนี้? ย้อนกลับไม่ได้", "ลบวันนี้", "ยกเลิก", true))) return;
     S.days.splice(cur, 1);
     S.days.forEach((x, i) => { x.no = String(i + 1); Object.assign(x, dayLabels(activeTrip().start, i)); });
     if (cur >= S.days.length) cur = S.days.length - 1;

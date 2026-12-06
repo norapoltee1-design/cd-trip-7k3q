@@ -406,9 +406,9 @@ function renderNotes() {
       } catch (e) { toast("ข้อมูลไม่ถูกต้อง"); }
     };
   };
-  $("#bk-rst").onclick = () => {
+  $("#bk-rst").onclick = async () => {
     const t = activeTrip();
-    if (confirm("รีเซ็ตทริป \"" + t.name + "\" (แผน โน้ต ค่าใช้จ่าย ฯลฯ) กลับเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้")) { setActiveData(t.seed ? seedData() : blankData(t.start, S.days.length)); cur = 0; save(); renderAll(); toast("รีเซ็ตแล้ว"); }
+    if (await askYes("รีเซ็ตทริป \"" + t.name + "\" (แผน โน้ต ค่าใช้จ่าย ฯลฯ) กลับเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้", "รีเซ็ต", "ยกเลิก", true)) { setActiveData(t.seed ? seedData() : blankData(t.start, S.days.length)); cur = 0; save(); renderAll(); toast("รีเซ็ตแล้ว"); }
   };
 }
 
@@ -440,6 +440,20 @@ function showPhrase(f) {
   if (say) say.onclick = () => { if (!hasChineseVoice()) toast(VOICE_HELP); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
 }
 
+/* กล่องยืนยันในแอป (แทน confirm() ของเบราว์เซอร์ ซึ่งบางหน้าต่าง/เว็บวิวบล็อกไว้เงียบๆ ทำให้ปุ่มลบดูเหมือนกดไม่ติด) */
+function askYes(msg, yes, no, danger) {
+  return new Promise(res => {
+    const d = document.getElementById("dlg"); let done = false;
+    const fin = v => { if (done) return; done = true; d.removeEventListener("close", onClose); if (d.open) d.close(); res(v); };
+    const onClose = () => fin(false);
+    DLG_BACK = null; DLG_NEXT = null; d.className = "";
+    d.innerHTML = `<p style="margin:0 0 14px;line-height:1.6;white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn primary" id="ay-y" type="button" style="--c:${danger ? "#B8261D" : "var(--accent)"}">${esc(yes || "ตกลง")}</button><button class="btn" id="ay-n" type="button">${esc(no || "ยกเลิก")}</button></div>`;
+    if (!d.open) d.showModal(); d.addEventListener("close", onClose);
+    document.getElementById("ay-y").onclick = () => fin(true); document.getElementById("ay-n").onclick = () => fin(false);
+  });
+}
+const confirmAsync = msg => askYes(msg, "ลบ / ตกลง", "ยกเลิก", true);
+function confirmDlg(msg, onYes, yes) { askYes(msg, yes || "ลบ", "ยกเลิก", true).then(ok => { if (ok) onYes(); }); }
 function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) d.showModal(); }
 
 
@@ -549,7 +563,7 @@ document.addEventListener("click", e => {
   if (t.dataset.pg) return showPhrase(fillPhrase(PHRASES[+t.dataset.pg].items[+t.dataset.pi], langPlace));
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
   if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
-  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; if (confirm("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?")) { a.splice(i, 1); save(); renderDays(); } return; }
+  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { a.splice(i, 1); save(); renderDays(); }); return; }
   if (t.dataset.addx) {   // แทรกต่อจากจุดที่ใกล้ที่สุดในวัน (ไม่ต่อท้ายเสมอ กันเส้นทางวิ่งกลับไปกลับมา)
     const day = S.days[cur], x = day.extra.splice(+t.dataset.addx, 1)[0]; delete x.kind;
     let at = day.points.length;

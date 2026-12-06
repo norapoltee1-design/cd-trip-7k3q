@@ -51,7 +51,7 @@ function subCardHTML() {
 function bindSubCard() {
   const a = document.getElementById("sub-demo"), b = document.getElementById("sub-off");
   if (a) a.onclick = () => { subDemoStart(); renderAcct(); toast("เปิดสิทธิ์ทดลอง 7 วันแล้ว (เดโม่)"); };
-  if (b) b.onclick = () => { if (confirm("ยกเลิกสิทธิ์สมาชิก? รถไฟฟ้าและพูดจีนจะถูกล็อกอีกครั้ง")) { subCancel(); renderAcct(); } };
+  if (b) b.onclick = () => confirmDlg("ยกเลิกสิทธิ์สมาชิก? รถไฟฟ้าและพูดจีนจะถูกล็อกอีกครั้ง", () => { subCancel(); renderAcct(); }, "ยกเลิกสิทธิ์");
 }
 
 /* subs.js โหลดหลัง app.js (ซึ่งวาดหน้าครั้งแรกไปแล้ว) จึงวาดการ์ดสมาชิกและเพย์วอลล์ซ้ำอีกครั้ง */
