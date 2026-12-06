@@ -352,7 +352,7 @@ function renderNotes() {
   S.checks = S.checks || {};
   const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
-  $("#v-notes").innerHTML = `
+  $("#v-notes").innerHTML = `${installCardHTML()}
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
@@ -377,8 +377,9 @@ function renderNotes() {
   <div class="section-title">เรื่องควรรู้</div>
   <div class="card"><div class="panel"><div class="warn">Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต</div></div></div>
   <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
-  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">ข้อมูลที่แก้ไขเก็บไว้ในเครื่อง ถ้าติดตั้งลงหน้าจอโฮมแล้ว ข้อมูลใน Safari จะไม่ตามมา ให้คัดลอกข้อมูลสำรองไว้ก่อนย้ายเสมอ</p>
+  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์) ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
     <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>`;
+  refreshInstallCard();
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
   $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
   $("#bk-add").onclick = () => { const d = $("#bk-d").value.trim(), t = $("#bk-t").value.trim(); if (!t) return toast("ใส่รายละเอียดการจอง"); S.bookings.push({ d, t }); save(); renderNotes(); };
@@ -428,7 +429,7 @@ function showPhrase(f) {
   $("#ph-x").onclick = () => $("#dlg").close();
   $("#ph-cp").onclick = () => copy(f.zh);
   const say = $("#ph-say");
-  if (say) say.onclick = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
+  if (say) say.onclick = () => { if (!hasChineseVoice()) toast(VOICE_HELP); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
 }
 
 function dlg(html) { const d = $("#dlg"); d.className = ""; d.innerHTML = html; if (!d.open) d.showModal(); }
@@ -436,6 +437,7 @@ function dlg(html) { const d = $("#dlg"); d.className = ""; d.innerHTML = html; 
 
 function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); }
 function show(v) {
+  if (typeof pushViewState === "function") pushViewState(v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === v));

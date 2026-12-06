@@ -210,7 +210,7 @@ function flightForm(i) {
 }
 function flightImport() {
   dlg(`<h3 style="margin-top:0">อ่านจากตั๋ว</h3>
-    <ol class="fl-how"><li>เปิดรูปหรือแคปหน้าจอตั๋วในแอปรูปภาพ</li><li>แตะไอคอนข้อความ (Live Text) มุมขวาล่าง หรือกดค้างที่ตัวหนังสือ แล้วลากเลือกทั้งหมด</li><li>กด "คัดลอก" แล้วกลับมาวางในช่องนี้</li></ol>
+    <ol class="fl-how">${TICKET_HOW}</ol>
     <p class="mut" style="margin:0 0 8px;font-size:12px">วางข้อความจากอีเมลยืนยันหรือแอปจองได้เหมือนกัน แอปอ่านในเครื่องนี้เท่านั้น ไม่ส่งข้อมูลออกไปไหน</p>
     <textarea class="note-box" id="fl-txt" placeholder="วางข้อความจากตั๋วที่นี่"></textarea>
     <div class="acts" style="margin-top:10px"><button class="btn primary" id="fl-go" style="--c:var(--accent)">อ่านข้อมูล</button><button class="btn" id="fl-x">ปิด</button></div>
