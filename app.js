@@ -352,7 +352,7 @@ function renderNotes() {
   S.checks = S.checks || {};
   const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
-  $("#v-notes").innerHTML = `${installCardHTML()}
+  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${installCardHTML()}
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
