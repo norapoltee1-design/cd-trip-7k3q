@@ -22,7 +22,9 @@ const BM = (() => {
   async function ensureOffline(file) {   // ถ้าเคยดาวน์โหลดไว้ ให้ใช้ไฟล์ในเครื่องแทนเน็ต
     await setup();
     if (offlineAdded.has(file)) return true;
-    const f = await loadOffline(file);
+    let f = await loadOffline(file);
+    // แอปจริง: ไฟล์แผนที่ติดมากับแอป อ่านทั้งไฟล์จากในเครื่อง (ไม่ต้องพึ่ง Range/Cache Storage)
+    if (!f && typeof isNative !== "undefined" && isNative) { try { const r = await fetch(file); if (r.ok) f = new File([await r.blob()], file); } catch (e) { } }
     if (f) { proto.add(new pmtiles.PMTiles(new pmtiles.FileSource(f))); offlineAdded.add(file); return true; }
     return false;
   }
@@ -160,6 +162,10 @@ const BM = (() => {
 function offlineBarHTML() { return `<div class="offbar" data-offbar><span class="off-t">กำลังตรวจสถานะแผนที่ออฟไลน์…</span></div>`; }
 async function refreshOfflineBars() {
   const city = tripCity(), ci = CITIES[city]; if (!ci) return;
+  if (typeof isNative !== "undefined" && isNative) {   // แอปจริง: แผนที่ติดมากับแอปแล้ว
+    document.querySelectorAll("[data-offbar]").forEach(b => { b.innerHTML = `<span class="off-t">✓ แผนที่ถนน${ci.th}ติดมากับแอป ใช้ออฟไลน์ได้เลย</span>`; });
+    return;
+  }
   const cached = await BM.isCached(city);
   document.querySelectorAll("[data-offbar]").forEach(b => {
     b.innerHTML = cached

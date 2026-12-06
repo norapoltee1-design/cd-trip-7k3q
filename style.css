@@ -129,6 +129,12 @@ main{padding:6px 14px 16px;max-width:760px;margin:0 auto}
 .st-t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 .st-l{font-size:11px;color:var(--muted)}
 .st-tm{font-size:11px;font-weight:500;color:var(--accent)}
+/* ตำแหน่งฉัน */
+.locate-btn{position:absolute;right:10px;bottom:96px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--shadow);font-size:20px;display:grid;place-items:center;cursor:pointer}
+.locate-btn.busy{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.me-dot{width:18px;height:18px;border-radius:50%;background:#2F80ED;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,128,237,.25),0 2px 6px rgba(0,0,0,.3)}
+.about{display:flex;flex-direction:column;gap:10px}.about a{color:var(--accent);text-decoration:underline;font-weight:500}
 /* อากาศประจำวัน */
 .wx{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,var(--surface-2),var(--surface));border:1.5px solid var(--line)}
 .wx-load{font-size:13px;color:var(--muted)}

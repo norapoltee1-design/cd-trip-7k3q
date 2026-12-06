@@ -1,0 +1,17 @@
+{
+  "appId": "com.tiewjeen.app",
+  "appName": "เที่ยวจีน",
+  "webDir": "www",
+  "backgroundColor": "#FFF7EC",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#E8622C"
+    }
+  }
+}

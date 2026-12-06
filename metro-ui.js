@@ -173,6 +173,7 @@ function makeMT(CITY) {
     m.addSource("mt", { type: "geojson", data: tripGJ() });
     m.addLayer({ id: "mt-c", type: "circle", source: "mt", paint: { "circle-radius": 6, "circle-color": ["get", "c"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     m.on("click", "ms-c", e => { const i = +e.features[0].properties.i; pickStation(i); m.easeTo({ center: st[i].p, duration: 300 }); });
+    addLocateButton(o);
     m.on("click", "mt-c", e => { const k = +e.features[0].properties.k; pickPlace(tripPlaces()[k]); });
     m.on("mouseenter", "ms-c", () => m.getCanvas().style.cursor = "pointer");
     m.on("mouseleave", "ms-c", () => m.getCanvas().style.cursor = "");
@@ -327,7 +328,7 @@ function makeMT(CITY) {
         <input class="fld" id="mt-from" list="mt-dl" placeholder="ต้นทาง (ชื่อสถานี จีนหรืออังกฤษ)" autocomplete="off">
         <input class="fld" id="mt-to" list="mt-dl" placeholder="ปลายทาง" autocomplete="off"><datalist id="mt-dl">${opts}</datalist>
         <div class="acts"><button class="btn primary" id="mt-go" style="--c:var(--accent)">ค้นเส้นทาง</button></div></details>
-      <div class="acts"><button class="btn" id="mt-sw">⇅ สลับ A/B</button><button class="btn ghost" id="mt-hotel">A = ที่พัก</button></div>
+      <div class="acts"><button class="btn" id="mt-sw">⇅ สลับ A/B</button><button class="btn ghost" id="mt-hotel">A = ที่พัก</button><button class="btn ghost" id="mt-here">📍 A = ตรงนี้</button></div>
       <div id="mtres" style="margin-top:12px">${resultHTML()}</div></div></div>
     <div class="section-title">เลือกวัน แล้วแตะหมุดบนแผนที่เพื่อตั้ง A/B</div>
     <div class="chips daychips" id="mt-days"><button class="chip ${tday < 0 ? "on" : ""}" data-tday="-1"><span class="d">ทุกวัน</span></button>${S.days.map((d, i) => `<button class="chip ${tday === i ? "on" : ""}" data-tday="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}</span><span class="t">${esc(d.title)}</span></button>`).join("")}</div>
@@ -346,6 +347,10 @@ function makeMT(CITY) {
     document.getElementById("mt-go").onclick = () => { const a = readEP(fa, A), b = readEP(fb, B); if (!a || !b) return toast("ไม่พบสถานีที่พิมพ์ ลองเลือกจากรายการ"); setAB(a, b); };
     document.getElementById("mt-sw").onclick = () => setAB(B, A);
     document.getElementById("mt-hotel").onclick = () => { const h = dayHotel(); if (!h) return toast("ทริปนี้ยังไม่มีที่พักที่มีพิกัด"); setAB({ p: { name: String(h.name).split(" · ")[0], zh: h.zh, ll: h.ll } }, B); };
+    document.getElementById("mt-here").onclick = async () => {
+      try { const [lng, lat] = await getMyPos(); const ll = GEO.wgs2gcj([lng, lat]); if (!nearest({ ll }) || nearest({ ll }).d > 30) return toast("ตอนนี้อยู่นอกเขตรถไฟฟ้า" + CI.th); setAB({ p: { name: "ตำแหน่งฉัน", zh: "我的位置", ll } }, B); }
+      catch (e) { toast(geoErrText(e)); }
+    };
     document.getElementById("mt-trip").onchange = e => { showTrip = e.target.checked; redraw(); };
     document.getElementById("mtchips").onclick = e => { const b = e.target.closest("button"); if (!b) return; hl = b.dataset.hl === "" ? null : +b.dataset.hl; hiRoute = null; render(); };
     document.getElementById("mt-days").onclick = e => { const b = e.target.closest("[data-tday]"); if (!b) return; tday = +b.dataset.tday; dayPicked = true; selP = null; render(); };

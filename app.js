@@ -292,6 +292,7 @@ function renderDays() {
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
       <button class="btn" id="b-editday">✏️ แก้ไขวัน</button>
       <button class="btn" id="b-add">+ เพิ่มสถานที่</button>
+      ${seq.length ? `<button class="btn" data-share="1">📤 แชร์วันนี้</button>` : ""}
     </div></div>
     ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
     ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur, !fly && !day.flightMap))}
@@ -313,6 +314,7 @@ window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false
 function dayMapInit(o) {
   const m = o.map;
   m.on("click", e => { if (pickCb) pickCb(GEO.wgs2gcj([e.lngLat.lng, e.lngLat.lat])); });
+  addLocateButton(o);
   const legVis = () => o.el.classList.toggle("show-legs", m.getZoom() >= 14.3);   // ป้ายเวลาบนเส้นทาง แสดงเมื่อซูมเข้าเท่านั้น
   m.on("zoom", legVis); legVis();
   m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -354,7 +356,7 @@ function renderNotes() {
   S.checks = S.checks || {};
   const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
-  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${installCardHTML()}
+  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${isNative ? "" : installCardHTML()}${notiCardHTML()}
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
@@ -380,8 +382,11 @@ function renderNotes() {
   <div class="card"><div class="panel"><div class="warn">Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต</div></div></div>
   <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
   <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์) ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
-    <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>`;
-  refreshInstallCard();
+    <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
+  <div class="section-title">เกี่ยวกับแอป</div>
+  <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="mut">เที่ยวจีน · เวอร์ชัน ${APP_VERSION}</span></div></div>`;
+  if (!isNative) refreshInstallCard();
+  const nt = $("#noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
   $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
   $("#bk-add").onclick = () => { const d = $("#bk-d").value.trim(), t = $("#bk-t").value.trim(); if (!t) return toast("ใส่รายละเอียดการจอง"); S.bookings.push({ d, t }); save(); renderNotes(); };
@@ -482,7 +487,7 @@ document.addEventListener("pointermove", e => { if (DRAG) { DRAG.lastY = e.clien
 function endDrag() {
   if (!DRAG) return;
   const { from, to } = DRAG; DRAG = null; document.body.classList.remove("is-dragging");
-  if (to !== from) { const pts = S.days[cur].points, [p] = pts.splice(from, 1); pts.splice(to, 0, p); save(); toast("สลับลำดับแล้ว"); }
+  if (to !== from) { const pts = S.days[cur].points, [p] = pts.splice(from, 1); pts.splice(to, 0, p); save(); haptic(); toast("สลับลำดับแล้ว"); }
   const y = scrollY; renderDays(); scrollTo(0, y);
 }
 document.addEventListener("pointerup", endDrag);
@@ -509,12 +514,13 @@ document.addEventListener("click", e => {
   if (t.id === "pick-x") return cancelPick();
   if (t.dataset.edit !== undefined) return placeForm(+t.dataset.edit);
   if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) M().planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
-  if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
+  if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); haptic(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
   if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); return; }
   if (t.classList.contains("tab")) return show(t.dataset.v);
   if (t.dataset.copy) return copy(t.dataset.copy);
   if (t.dataset.show) { const h = showCards()[+t.dataset.show]; if (h) showPhrase({ zh: h.zh, py: "", th: h.n + " · กรุณาพาไปที่นี่" }); return; }
   if (t.dataset.shdel) { S.shows.splice(+t.dataset.shdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.share !== undefined) return shareDay(cur);
   if (t.dataset.stay !== undefined) return stayDialog(+t.dataset.stay);
   if (t.dataset.tstart !== undefined) return startTimeDialog();
   if (t.dataset.near !== undefined) {   // ที่เที่ยวใกล้ๆ: แทรกหลังจุดนี้ (ที่พักต้นวัน = แทรกต้นวัน, ท้ายวัน = ต่อท้าย)
@@ -544,7 +550,7 @@ document.addEventListener("click", e => {
 
 { const di = tripDayIndex(); if (di >= 0 && di < S.days.length) cur = di; }
 renderAll(); show("days");
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) {   // แอปจริงมีไฟล์ทั้งหมดในตัวแอปแล้ว ไม่ต้องใช้ service worker
   const hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").catch(() => {});
   // มีเวอร์ชันใหม่ติดตั้งเสร็จ: บอกผู้ใช้ให้แตะโหลดใหม่ (แทนการต้องเปิดแอป 2 ครั้ง)

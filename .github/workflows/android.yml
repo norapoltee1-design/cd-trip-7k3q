@@ -1,0 +1,32 @@
+# สร้างแอป Android (APK สำหรับทดสอบ) บนคลาวด์ของ GitHub ทุกครั้งที่กดสั่ง หรือเมื่อมีการ push ที่แก้ไฟล์แอป
+# ดาวน์โหลด APK ได้ที่แท็บ Actions > รอบล่าสุด > Artifacts
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", ".github/workflows/ios.yml"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: node scripts/build-www.mjs
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiewjeen-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
