@@ -51,7 +51,8 @@ function nearbyList(ll, R) {
   const city = cityAt(ll); if (!city) return { city: null, list: [] };
   const out = [], seen = new Set();
   (typeof SUGGEST !== "undefined" && SUGGEST[city] || []).forEach(s => {
-    const p = suggestLL(s), d = km(ll, p); seen.add(s.zh);
+    const p = suggestLL(s); seen.add(s.zh); if (!p) return;
+    const d = km(ll, p);
     if (d <= R && d > .03) out.push({ star: true, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: p, d, sc: 8, desc: s.desc });
   });
   (typeof POI !== "undefined" && POI[city] || []).forEach(r => {

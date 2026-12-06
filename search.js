@@ -24,6 +24,7 @@ const FIND_WORDS = [
   { re: /กาแฟ|คาเฟ่|coffee|cafe|starbucks|luckin/i, th: "กาแฟ/คาเฟ่", zh: ["咖啡", "星巴克", "瑞幸"], cu: ["coffee_shop", "coffee"], am: "c", tag: "cafe" },
   { re: /ขนม|ของหวาน|เบเกอรี่|เค้ก|dessert|bakery/i, th: "ของหวาน/เบเกอรี่", zh: ["甜品", "蛋糕", "面包", "烘焙", "糖水"], cu: ["dessert", "cake", "bakery", "ice_cream"], tag: "cafe" },
   { re: /ร้านอาหาร|อาหาร|ของกิน|ที่กิน|restaurant|food/i, th: "ร้านอาหาร", zh: [], cu: [], am: "rf", tag: "eat" },
+  { re: /จุดถ่ายรูป|ถ่ายรูป|ถ่ายภาพ|วิวสวย|ไอจี|instagram|photo ?spot/i, th: "จุดถ่ายรูป", zh: [], photo: true, tag: "see" },
   { re: /วัด|temple/i, th: "วัด", zh: ["寺"], not: ["清真"], kinds: ["temple", "worship"], tag: "see" },
   { re: /ศาลเจ้า/, th: "ศาลเจ้า", zh: ["宫", "观", "庙", "祠"], kinds: ["taoist", "confucian"], tag: "see" },
   { re: /พิพิธภัณฑ์|museum/i, th: "พิพิธภัณฑ์", zh: ["博物馆", "美术馆"], kinds: ["museum", "gallery"], tag: "see" },
@@ -93,12 +94,14 @@ async function findPlaces(q, anchor) {
   const byName = s => s && (String(s).toLowerCase().includes(ql) || (qn.length >= 3 && normName(s).includes(qn)));
   const hitZh = zh => word && word.zh.some(k => zh.includes(k)) && !(word.not || []).some(k => zh.includes(k));
   const out = [], seen = new Set();
-  const add = x => { const k = x.zh + "|" + x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3); if (seen.has(k)) return; seen.add(k); x.d = anchor.ll ? km(anchor.ll, x.ll) : 0; out.push(x); };
+  const add = x => { const k = x.zh + "|" + (x.ll ? x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3) : ""); if (seen.has(k)) return; seen.add(k); x.d = anchor.ll && x.ll ? km(anchor.ll, x.ll) : x.ll ? 0 : 3; out.push(x); };
   // ที่เที่ยวแนะนำ (ทุกเมือง ค้นด้วยชื่อ)
+  const kwHit = s => s.kw && ql.length >= 2 && String(s.kw).toLowerCase().includes(ql);   // คำค้นไทย/อังกฤษ/จีนเพิ่มเติม เช่น "ไปรษณีย์" "post office"
   Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
-    const nameHit = byName(s.name) || byName(s.zh) || byName(s.en);
-    if (nameHit || (word && (hitZh(s.zh) || (word.tag === s.tag && !word.zh.length && !word.kinds))))
-      add({ star: true, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc, type: "⭐ ที่เที่ยวแนะนำ · " + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+    if (word && city && c !== city) return;   // หาตามประเภท = เฉพาะเมืองของจุดอ้างอิง
+    const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s);
+    if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo))))
+      add({ star: true, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: Amap จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
