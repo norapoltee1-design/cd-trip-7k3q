@@ -33,7 +33,7 @@ function showOnboarding() {
     el.querySelector(".ob-skip").style.visibility = i === N - 1 ? "hidden" : "visible";
   };
   track.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
-  const done = () => { try { localStorage.setItem(OB_KEY, "1"); } catch (e) { } el.remove(); document.body.classList.remove("ob-open"); };
+  const done = () => { try { localStorage.setItem(OB_KEY, "1"); } catch (e) { } el.remove(); document.body.classList.remove("ob-open"); try { if (!localStorage.getItem("cd-start-v1") && typeof startScreen === "function") setTimeout(startScreen, 150); } catch (e) { } };
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-ob], [data-ob-dot]"); if (!b) return;
     if (b.dataset.obDot !== undefined) return go(+b.dataset.obDot);

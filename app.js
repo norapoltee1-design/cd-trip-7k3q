@@ -356,7 +356,7 @@ function renderNotes() {
   S.checks = S.checks || {};
   const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
-  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${accountCardHTML()}${holidayCardHTML()}${isNative ? "" : installCardHTML()}${notiCardHTML()}
+  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${accountCardHTML()}${typeof subCardHTML === "function" ? subCardHTML() : ""}${holidayCardHTML()}${isNative ? "" : installCardHTML()}${notiCardHTML()}
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
@@ -386,7 +386,7 @@ function renderNotes() {
   <div class="section-title">เกี่ยวกับแอป</div>
   <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
   if (!isNative) refreshInstallCard();
-  bindAccountCard(); bindHolidayCard();
+  bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard(); bindHolidayCard();
   const nt = $("#noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
   $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };

@@ -12,7 +12,7 @@ const CN_HOL = [
 ];
 const CN_WORK = ["2027-01-31", "2027-02-14", "2027-05-08", "2027-09-26", "2027-10-09"];   // เสาร์/อาทิตย์ที่ต้องไปทำงานชดเชย
 const TH_FIXED = [["01-01", "วันขึ้นปีใหม่"], ["04-06", "วันจักรี"], ["04-13", "วันสงกรานต์"], ["04-14", "วันสงกรานต์"], ["04-15", "วันสงกรานต์"], ["05-01", "วันแรงงานแห่งชาติ"], ["05-04", "วันฉัตรมงคล"], ["06-03", "วันเฉลิมพระชนมพรรษา พระราชินี"], ["07-28", "วันเฉลิมพระชนมพรรษา ร.10"], ["08-12", "วันแม่แห่งชาติ"], ["10-13", "วันคล้ายวันสวรรคต ร.9"], ["10-23", "วันปิยมหาราช"], ["12-05", "วันพ่อแห่งชาติ"], ["12-10", "วันรัฐธรรมนูญ"], ["12-31", "วันสิ้นปี"]];
-const TH_BUDDHA = { "2027-02-21": "วันมาฆบูชา", "2027-05-20": "วันวิสาขบูชา", "2027-07-18": "วันอาสาฬหบูชา", "2027-07-19": "วันเข้าพรรษา" };
+const TH_BUDDHA = { "2026-03-03": "วันมาฆบูชา", "2026-05-31": "วันวิสาขบูชา", "2026-07-29": "วันอาสาฬหบูชา", "2026-07-30": "วันเข้าพรรษา", "2027-02-21": "วันมาฆบูชา", "2027-05-20": "วันวิสาขบูชา", "2027-07-18": "วันอาสาฬหบูชา", "2027-07-19": "วันเข้าพรรษา" };
 const CN_LV = { 3: "คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว", 2: "คนเยอะกว่าปกติ ควรจองล่วงหน้า", 1: "วันหยุดสั้น คนเยอะเฉพาะที่เที่ยวในเมือง" };
 
 const iso2n = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
@@ -30,9 +30,75 @@ function cnCrowd(iso) {
   if (CN_WORK.includes(iso)) return { lv: 0, kind: "work", txt: "🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ" };
   return null;
 }
-function thHolOn(iso) {
-  const md = iso.slice(5), f = TH_FIXED.find(x => x[0] === md);
-  return f ? f[1] : TH_BUDDHA[iso] || null;
+const dow = iso => new Date(iso2n(iso) * 864e5).getUTCDay();   // 0 = อาทิตย์
+const _thCache = {};
+/* วันหยุดราชการไทยของปีนั้น (รวมวันชดเชย: ตกเสาร์/อาทิตย์ → ชดเชยวันทำการถัดไป) */
+function thHolidaysFor(year) {
+  if (_thCache[year]) return _thCache[year];
+  const m = new Map();
+  TH_FIXED.forEach(([md, name]) => m.set(year + "-" + md, name));
+  Object.keys(TH_BUDDHA).forEach(iso => { if (iso.startsWith(year + "-")) m.set(iso, TH_BUDDHA[iso]); });
+  Array.from(m.keys()).sort().forEach(iso => { const w = dow(iso); if (w === 0 || w === 6) { let n = iso2n(iso) + (w === 6 ? 2 : 1); while (m.has(n2iso(n)) || [0, 6].includes(dow(n2iso(n)))) n++; m.set(n2iso(n), "ชดเชย" + m.get(iso)); } });
+  return (_thCache[year] = m);
+}
+function thHolOn(iso) { return thHolidaysFor(+iso.slice(0, 4)).get(iso) || null; }
+
+/* ---------- แนะนำวันลา: ลาน้อย หยุดยาว ---------- */
+function leaveSuggestions(year, maxLeave) {
+  maxLeave = maxLeave || 4;
+  const hol = thHolidaysFor(year), n0 = iso2n(year + "-01-01"), n1 = iso2n(year + "-12-31");
+  const off = n => { const i = n2iso(n), w = dow(i); return w === 0 || w === 6 || hol.has(i); };
+  const wkHol = n => { const i = n2iso(n), w = dow(i); return hol.has(i) && w !== 0 && w !== 6; };
+  const runs = []; for (let n = n0; n <= n1; n++) if (off(n)) { const s = n; while (n + 1 <= n1 && off(n + 1)) n++; runs.push([s, n]); }
+  const best = new Map();   // anchor|L → ช่วงที่หยุดยาวสุด
+  for (let i = 0; i < runs.length; i++) {
+    let L = 0;
+    for (let j = i + 1; j < runs.length; j++) {
+      L += runs[j][0] - runs[j - 1][1] - 1; if (L > maxLeave) break;
+      const a = runs[i][0], b = runs[j][1]; let anchor = null; for (let n = a; n <= b; n++) if (wkHol(n)) { anchor = n; break; }
+      if (anchor === null) continue;
+      const k = anchor + "|" + L, cur = best.get(k);
+      if (!cur || b - a > cur.b - cur.a) best.set(k, { anchor, a, b, L });
+    }
+  }
+  const by = new Map(); best.forEach(w => { (by.get(w.anchor) || by.set(w.anchor, []).get(w.anchor)).push(w); });
+  const out = [];
+  Array.from(by.keys()).sort((x, y) => x - y).forEach(an => {
+    const opts = by.get(an).sort((x, y) => x.L - y.L), keep = []; let top = 0;
+    opts.forEach(w => { const total = w.b - w.a + 1; if (total > top && total >= 4) { top = total; const leave = []; for (let n = w.a; n <= w.b; n++) if (!off(n)) leave.push(n2iso(n)); keep.push({ a: n2iso(w.a), b: n2iso(w.b), L: w.L, total, leave }); } });
+    if (keep.length) out.push({ name: hol.get(n2iso(an)), at: n2iso(an), opts: keep });
+  });
+  return out;
+}
+const CAL_DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"], CAL_MONTH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+const CAL = { y: 0, m: 0, sel: null, day: null };
+function calInit() { if (CAL.y) return; let a = ""; try { a = tripISO(0); } catch (e) { } const d = a ? parseISO(a) : new Date(); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); }
+function calBoxHTML() {
+  calInit();
+  const y = CAL.y, m = CAL.m, first = new Date(Date.UTC(y, m, 1)), lead = first.getUTCDay(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  let ta = "", tb = ""; try { ta = tripISO(0); tb = tripISO(S.days.length - 1); } catch (e) { }
+  const today = n2iso(Math.floor(Date.now() / 864e5)), sel = CAL.sel, leaveSet = new Set(sel ? sel.leave : []);
+  let cells = ""; for (let i = 0; i < lead; i++) cells += `<span class="cd e"></span>`;
+  for (let d = 1; d <= dim; d++) {
+    const iso = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), w = dow(iso), c = cnHolOn(iso);
+    const cls = ["cd", (w === 0 || w === 6) ? "wk" : "", thHolOn(iso) ? "th" : "", c ? "cn" : "", CN_WORK.includes(iso) ? "cnw" : "", myHolOn(iso) ? "my" : "", ta && iso >= ta && iso <= tb ? "trip" : "", iso === today ? "today" : "", sel && iso >= sel.a && iso <= sel.b ? "win" : "", leaveSet.has(iso) ? "lv" : "", CAL.day === iso ? "pick" : ""].filter(Boolean).join(" ");
+    cells += `<button class="${cls}" data-cd="${iso}" aria-label="${d} ${CAL_MONTH[m]}">${d}</button>`;
+  }
+  const info = CAL.day ? (() => { const i = CAL.day, parts = [], t = thHolOn(i), c = cnCrowd(i), my = myHolOn(i); if (t) parts.push("🇹🇭 " + t); if (c) parts.push(c.txt); if (my) parts.push("⭐ " + my); if (leaveSet.has(i)) parts.push("🟡 ควรลาวันนี้"); return `<div class="cal-info"><b>${esc(thaiDate(i))}</b> ${parts.length ? esc(parts.join(" · ")) : "ไม่มีวันหยุด"}</div>`; })() : "";
+  const sg = leaveSuggestions(y);
+  return `<div class="cal"><div class="cal-head"><button class="btn sm" data-cm="-1" aria-label="เดือนก่อน">‹</button><b>${CAL_MONTH[m]} ${y + 543}</b><button class="btn sm" data-cm="1" aria-label="เดือนถัดไป">›</button></div>
+    <div class="cal-grid">${CAL_DOW.map((x, i) => `<span class="cw${i === 0 || i === 6 ? " wk" : ""}">${x}</span>`).join("")}${cells}</div>${info}
+    <div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="cn"></i>วันหยุดจีน <i class="cnw"></i>จีนทำงานชดเชย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="trip"></i>ทริปนี้</div></div>
+    <h3>💡 ลาน้อย หยุดยาว <span style="font-weight:400;font-size:13px;color:var(--muted)">ปี ${y + 543} (ราชการไทย)</span></h3>
+    ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span></button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
+    <p class="mut" style="font-size:12.5px;margin:6px 0 0">นับเสาร์-อาทิตย์และวันหยุดราชการ (รวมวันชดเชย) ลาไม่เกิน 4 วัน แตะตัวเลือกเพื่อดูบนปฏิทิน วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย</p>`;
+}
+function calBind() {
+  const box = document.getElementById("cal-box"); if (!box) return;
+  const redraw = () => { box.innerHTML = calBoxHTML(); calBind(); };
+  box.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { CAL.m += +b.dataset.cm; if (CAL.m < 0) { CAL.m = 11; CAL.y--; } if (CAL.m > 11) { CAL.m = 0; CAL.y++; } CAL.sel = null; CAL.day = null; redraw(); });
+  box.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { CAL.day = CAL.day === b.dataset.cd ? null : b.dataset.cd; redraw(); });
+  box.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { const [si, oi] = b.dataset.sg.split(".").map(Number), o = leaveSuggestions(CAL.y)[si].opts[oi]; CAL.sel = CAL.sel && CAL.sel.a === o.a && CAL.sel.b === o.b ? null : o; if (CAL.sel) { const d = parseISO(o.a); CAL.m = d.getMonth(); CAL.y = d.getFullYear(); } redraw(); });
 }
 const myHols = () => (typeof ALL !== "undefined" && ALL && Array.isArray(ALL.myHol)) ? ALL.myHol : [];
 function myHolOn(iso) { const m = myHols().find(h => h.date ? h.date === iso : h.md === iso.slice(5)); return m ? m.name : null; }
@@ -96,7 +162,8 @@ function holidayCardHTML() {
   const cn = CN_HOL.filter(h => h.b >= from);
   const mine = myHols();
   return `<div class="section-title">ปฏิทินวันหยุด</div><div class="card"><div class="panel">
-    <h3 style="margin-top:0">ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
+    <div id="cal-box">${calBoxHTML()}</div>
+    <h3>ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
     ${hits.length ? hits.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))}</b><div>${h.c ? `<div class="hol-chip c${h.c.lv}">${esc(h.c.txt)}</div>` : ""}${h.th ? `<div class="hol-chip th">🇹🇭 ${esc(h.th)}</div>` : ""}${h.my ? `<div class="hol-chip my">⭐ ${esc(h.my)}</div>` : ""}</div></div>`).join("") : `<p class="mut" style="margin:0 0 6px">ไม่มีวันหยุดไทย/จีนหรือวันสำคัญของคุณในช่วงทริปนี้</p>`}
     <div class="acts" style="margin-top:10px"><button class="btn" id="hol-rec">🧭 ไปช่วงไหน ควรไปเมืองไหน</button></div>
     <h3>วันหยุดจีนที่ควรเลี่ยง <span style="font-weight:400;font-size:13px;color:var(--muted)">ปี 2027 ตามประกาศทางการ</span></h3>
@@ -112,6 +179,7 @@ function holidayCardHTML() {
 }
 function bindHolidayCard() {
   const g = id => document.getElementById(id);
+  calBind();
   if (g("hol-rec")) g("hol-rec").onclick = recommendDialog;
   if (g("mh-add")) g("mh-add").onclick = () => {
     const d = g("mh-d").value, n = g("mh-n").value.trim(); if (!d || !n) return toast("เลือกวันที่และใส่ชื่อ");

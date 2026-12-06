@@ -61,7 +61,8 @@ function guessCity(data) {
   return best;
 }
 const cityOf = t => t.city && t.city !== "other" ? t.city : t.seed ? "chengdu" : guessCity(t.data) || "other";
-const tripCity = () => cityOf(activeTrip());
+/* ทริปหลายเมือง: แต่ละวันมี city ของตัวเอง (วันที่เปิดอยู่เป็นตัวกำหนดแผนที่/ค้นหา/รถไฟฟ้า) ไม่มี = ใช้เมืองหลักของทริป */
+const tripCity = () => { try { const dd = S && S.days && S.days[cur]; if (dd && dd.city && CITIES[dd.city]) return dd.city; } catch (e) { } return cityOf(activeTrip()); };
 const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + " (มีแผนที่ถนนและรถไฟฟ้า)"])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
 let S = normalize(activeTrip().data);
 let storageOK = true;
@@ -88,11 +89,12 @@ function renderTrips() {
     const di = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - parseISO(t.start)) / 86400000);
     const st = di < 0 ? `อีก ${-di} วันออกเดินทาง` : di < t.data.days.length ? `กำลังเดินทาง · DAY ${di + 1}` : "จบแล้ว";
     return `<div class="card tripcard ${on ? "on" : ""}"><div class="panel"><div class="top-row"><span class="name" style="font-size:18px">${esc(t.name)}</span>${on ? `<span class="tag see">เปิดอยู่</span>` : ""}</div>
-      <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${CITIES[cityOf(t)] ? CITIES[cityOf(t)].th : "เมืองอื่น"}</div>
+      <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${esc(tripCities(t).map(c => cityName(c.city)).filter((x, i, a) => a.indexOf(x) === i).join(" → "))}</div>
       <div class="acts" style="margin-top:10px"><button class="btn primary" data-t="open" data-id="${t.id}" style="--c:var(--accent)">เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button><button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button></div></div></div>`;
   }).join("");
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${cards}
     <button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center;margin-top:6px">+ สร้างทริปใหม่</button>
+    <button class="btn ghost" id="trip-start" style="width:100%;justify-content:center;margin-top:6px">🏠 หน้าเริ่มต้น</button>
     <p class="mut" style="margin:12px 4px 0;font-size:12px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าและแผนที่ถนนออฟไลน์มีของ ${esc(cityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
 }
 function openTrip(id) {
@@ -104,13 +106,14 @@ function openTrip(id) {
   window.scrollTo(0, 0);
 }
 function tripForm(id) {
-  const t = id ? ALL.trips.find(x => x.id === id) : null;
+  if (!id) return tripWizard();   // สร้างทริปใหม่ใช้ตัวช่วยสร้าง (เลือกวันไป-กลับ + หลายเมือง) ใน start.js
+  const t = ALL.trips.find(x => x.id === id);
   const today = isoOf(new Date());
   dlg(`<h3 style="margin-top:0">${t ? "แก้ไขทริป" : "สร้างทริปใหม่"}</h3>
     <label class="flab">ชื่อทริป</label><input class="fld" id="t-n" value="${esc(t ? t.name : "")}" placeholder="เช่น ปักกิ่ง 5 วัน">
     <label class="flab">วันเริ่มเดินทาง</label><input class="fld" id="t-s" type="date" value="${esc(t ? t.start : today)}">
     ${t ? "" : `<label class="flab">จำนวนวัน</label><input class="fld" id="t-d" type="number" inputmode="numeric" min="1" max="30" value="5">`}
-    <label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${(t ? cityOf(t) : "chengdu") === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>
+    ${t.cities && t.cities.length > 1 ? `<label class="flab">เมือง (หลายเมือง)</label><p class="mut" style="margin:0 0 10px;font-size:14px">${esc(t.cities.map(c => cityName(c.city) + " " + c.days + " วัน").join(" → "))}<br>เมืองของแต่ละวันตั้งตอนสร้างทริป หากต้องการเปลี่ยน ให้สร้างทริปใหม่</p>` : `<label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${cityOf(t) === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>`}
     <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:#B8261D">ลบทริปนี้</button>` : ""}</div>`);
   $("#t-x").onclick = () => $("#dlg").close();
   if (t) $("#t-del").onclick = () => {
@@ -121,11 +124,11 @@ function tripForm(id) {
     save(); $("#dlg").close(); renderAll(); renderTrips(); toast("ลบทริปแล้ว");
   };
   $("#t-ok").onclick = () => {
-    const name = $("#t-n").value.trim(), start = $("#t-s").value, city = $("#t-c").value;
+    const name = $("#t-n").value.trim(), start = $("#t-s").value, city = $("#t-c") ? $("#t-c").value : t.city;
     if (!name) return toast("ใส่ชื่อทริป");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return toast("เลือกวันเริ่มเดินทาง");
     if (t) {
-      t.name = name; t.start = start; t.city = city;
+      t.name = name; t.start = start; t.city = city; if (!(t.cities && t.cities.length > 1)) { t.cities = [{ city, days: t.data.days.length }]; t.data.days.forEach(d => { delete d.city; }); }
       t.data.days.forEach((d, i) => Object.assign(d, dayLabels(start, i)));
       save(); $("#dlg").close(); renderAll(); renderTrips(); return;
     }
@@ -142,7 +145,7 @@ function dupTrip(id) {
 
 /* ===== เพิ่ม/แก้ไข/ลบวัน ===== */
 function addDay() {
-  const t = activeTrip(); S.days.push(newDay(t.start, S.days.length)); save();
+  const t = activeTrip(); { const nd = newDay(t.start, S.days.length), lastD = S.days[S.days.length - 1]; if (lastD && lastD.city) nd.city = lastD.city; S.days.push(nd); } save();
   cur = S.days.length - 1; editing = false; renderChips(); renderDays(); renderHero(); window.scrollTo(0, 0);
 }
 function dayForm() {
@@ -166,7 +169,8 @@ function dayForm() {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "hero-trips") { renderTrips(); return show("trips"); }
-  if (b.id === "trip-new") return tripForm(null);
+  if (b.id === "trip-new") return tripWizard();
+  if (b.id === "trip-start") return startScreen();
   if (b.dataset.t === "open") return openTrip(b.dataset.id);
   if (b.dataset.t === "edit") return tripForm(b.dataset.id);
   if (b.dataset.t === "dup") return dupTrip(b.dataset.id);

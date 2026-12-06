@@ -5,7 +5,7 @@
        code: "WANLA10", url: "https://...", book: "https://... (ลิงก์จองโต๊ะ/สั่งอาหาร)", until: "2027-03-31", tier: "sub" }
    tier "sub" = เห็นรหัส/ลิงก์เฉพาะสมาชิก · tier "all" = ทุกคนเห็น */
 const PROMOS = [];
-const isSubscriber = () => !!(typeof ACCT !== "undefined" && ACCT && ACCT.plan === "sub");   // ระบบสมาชิกแบบจ่ายเงินยังไม่เปิด
+const isSubscriber = () => typeof subActive === "function" && subActive();   // สิทธิ์สมาชิก (subs.js) ตอนนี้เป็นเดโม่ในเครื่อง
 
 function promoFor(p) {
   if (!PROMOS.length || !p || !p.zh) return null;

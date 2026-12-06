@@ -4,5 +4,6 @@
 window.WANLA_CFG = {
   supabaseUrl: "https://fosyqwfzhyuigbxkpsaw.supabase.co",       // เช่น "https://xxxxxxxx.supabase.co"
   supabaseAnonKey: "sb_publishable_V9P0zcupGO3_MuczxZTQDg_-uGEofWg",   // anon / publishable key
+  paywall: true,          // รถไฟฟ้า + พูดจีน เป็นฟีเจอร์สมาชิก (ใส่ false = ใช้ฟรีทั้งหมด)
   oauth: []              // เปิดปุ่มเมื่อตั้งค่าที่ Supabase แล้ว: "google", "apple" (ใช้ได้บนเว็บ; ในแอปมือถือยังไม่รองรับ)
 };

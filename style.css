@@ -394,3 +394,36 @@ input.fld,select.fld{width:100%;min-height:46px;border:1.5px solid var(--line);b
 .promo{margin:6px 0;padding:8px 10px;border-radius:12px;background:#E3F4EC;color:#0B5A50;font-size:13px;line-height:1.5}.promo small{display:block;font-size:12.5px;opacity:.9}.promo .acts{margin-top:6px}
 .promo.lock{background:var(--surface-2);color:var(--muted)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .promo:not(.lock){background:#12403B;color:#8DE0D5}}
+
+/* ===== เพย์วอลล์สมาชิก · หน้าเริ่มต้น · ตัวช่วยสร้างทริป ===== */
+.paywall{position:fixed;left:0;right:0;top:0;bottom:var(--tab-h);z-index:30;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 24px) 20px 24px}
+.pw-in{max-width:460px;margin:0 auto}.pw-ic{width:84px;height:84px;border-radius:26px;background:var(--accent-2);display:grid;place-items:center;font-size:44px;margin-bottom:12px}
+.pw-lock{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--accent-2);color:var(--accent-ink);font-size:13px;font-weight:500}
+.pw-in h2{margin:10px 0 6px;font-size:26px}.pw-in ul{margin:0 0 14px;padding-left:20px;line-height:1.7}
+.pw-plan{border:1.5px solid var(--accent);border-radius:16px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:2px}.pw-plan span{font-size:13px;color:var(--muted)}
+.start{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:24px;overflow-y:auto}
+.st-in{width:100%;max-width:420px;text-align:center}.st-logo{height:64px;width:auto;margin:0 auto 14px}
+.st-tag{font-size:19px;line-height:1.5;margin:0 0 16px}.st-tag .mut{font-size:13px}.st-hi{margin:0 0 12px}
+.st-btns{display:flex;flex-direction:column;gap:10px}.st-btns .btn{justify-content:center;min-height:50px;font-size:16px}.st-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-note{font-size:12.5px;margin:16px 0 0}
+.w-sum{font-size:14px;margin:0 0 10px;color:var(--muted)}
+.w-row{display:grid;grid-template-columns:22px 1fr 64px auto auto;align-items:center;gap:6px;margin-bottom:2px}.w-row .fld{margin-bottom:0;min-width:0}.w-no{color:var(--muted);font-size:13px;text-align:center}.w-u{font-size:13px;color:var(--muted)}
+
+/* ===== ปฏิทินแบบตาราง + แนะนำวันลา ===== */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:17px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cw{text-align:center;font-size:12px;color:var(--muted);padding:2px 0}.cw.wk{color:#B8261D}
+.cd{aspect-ratio:1;min-height:38px;border:1.5px solid transparent;border-radius:10px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:14px;padding:0;position:relative;cursor:pointer}
+.cd.e{background:none;border:0;cursor:default}.cd.wk{color:#B8261D}
+.cd.th{background:#E3EAFB;color:#1F3A7A;font-weight:500}.cd.cn{background:#FFE0DA;color:#8A1F10;font-weight:500}.cd.cnw{box-shadow:inset 0 0 0 2px #2E9E80}
+.cd.my{background:#F1E4FB;color:#58277A;font-weight:500}.cd.win{background:#FFF0CF;color:#6B4A06}.cd.lv{background:#F2B233;color:#1E1B18;font-weight:500}
+.cd.trip{border-color:var(--accent)}.cd.today::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+.cd.pick{outline:2px solid var(--fg);outline-offset:1px}
+.cal-info{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:var(--surface-2);font-size:13.5px}
+.cal-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0 0;font-size:12px;color:var(--muted);align-items:center}.cal-leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:3px;vertical-align:-1px;background:var(--surface-2)}
+.cal-leg i.th{background:#E3EAFB}.cal-leg i.cn{background:#FFE0DA}.cal-leg i.cnw{box-shadow:inset 0 0 0 2px #2E9E80;background:none}.cal-leg i.my{background:#F1E4FB}.cal-leg i.lv{background:#F2B233}.cal-leg i.trip{border:1.5px solid var(--accent);background:none}
+.sg-card{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px}.sg-h{margin-bottom:4px}
+.sg-opt{display:grid;grid-template-columns:62px 1fr;gap:0 8px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);font:inherit;padding:7px 9px;margin-top:5px;cursor:pointer}
+.sg-opt.on{border-color:var(--accent);background:var(--accent-2)}.sg-l{grid-row:1/3;align-self:center;font-weight:500;color:var(--accent-ink)}.sg-t{font-size:13.5px}.sg-d{font-size:12px;color:var(--muted)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.th{background:#1F2D52;color:#BFD0FF}:root:not([data-theme="light"]) .cd.cn{background:#4A2219;color:#FFB4A0}:root:not([data-theme="light"]) .cd.my{background:#3A2A4A;color:#D9BCF2}:root:not([data-theme="light"]) .cd.win{background:#46340F;color:#F5CD7A}:root:not([data-theme="light"]) .cd.wk,.cw.wk{color:#FF9A8C}}
+.row2>*{min-width:0}input[type=date].fld{min-width:0;max-width:100%;padding-right:6px;font-size:15px}
