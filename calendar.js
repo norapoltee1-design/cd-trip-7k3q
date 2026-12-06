@@ -14,7 +14,7 @@ function leaveMarks() {
   return { win, lv };
 }
 const CAL_TABS = [["year", "📅 ทั้งปี"], ["leave", "💡 แนะนำวันลา"], ["list", "📋 รายการ"]];
-const calLegend = `<div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="cn"></i>วันหยุดจีน <i class="cnw"></i>จีนทำงานชดเชย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="win"></i>ช่วงหยุดยาว <i class="trip"></i>ทริปนี้</div>`;
+const calLegend = `<div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="win"></i>ช่วงหยุดยาว <i class="trip"></i>ทริปนี้ <i class="cn"></i>จีนหยุดยาว (คนเยอะ) <i class="cnw"></i>จีนทำงานชดเชย (คนน้อย)</div>`;
 
 function calCells(y, m, today, ta, tb, sel, leaveSet) {
   const lead = new Date(Date.UTC(y, m, 1)).getUTCDay(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -57,13 +57,19 @@ function calLeaveHTML() {
     <div><label class="flab" for="cl-mode">แสดงแบบ</label><select class="fld" id="cl-mode"><option value="max" ${CALP.mode === "max" ? "selected" : ""}>หยุดยาวสุด</option><option value="min" ${CALP.mode === "min" ? "selected" : ""}>ลาน้อย คุ้มสุด</option></select></div></div>
     ${calInfoHTML()}${calLegend}<div class="yr-grid">${CAL_MONTH.map((n, m) => `<div class="mm" data-m="${m}"><button class="mm-t" data-cmo="${m}">${n}</button>${monthGrid(m, false)}</div>`).join("")}</div>
     <h3>รายละเอียดแต่ละช่วง <span style="font-weight:400;font-size:13px;color:var(--muted)">แตะเพื่อไฮไลต์บนปฏิทิน</span></h3>
-    ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span></button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
+    ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span>${crowdNote(o)}</button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
     <p class="mut" style="font-size:12.5px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย ตรวจกับประกาศ ครม. · ปี 2028 ยังไม่มีข้อมูลวันพุทธ</p>`;
+}
+/* เทียบคนเยอะ: ช่วงหยุดตรงวันหยุดจีนไหม (มีข้อมูลเฉพาะปีที่จีนประกาศแล้ว) */
+function crowdNote(o) {
+  if (!CN_HOL.some(h => h.a.slice(0, 4) === o.a.slice(0, 4))) return `<span class="sg-c mut">ยังไม่มีข้อมูลวันหยุดจีนปีนี้</span>`;
+  let lv = 0, last = ""; for (let n = iso2n(o.a); n <= iso2n(o.b); n++) { const c = cnCrowd(n2iso(n)); if (c && c.lv > lv) { lv = c.lv; last = c.txt; } }
+  return lv >= 2 ? `<span class="sg-c warn">👥 ช่วงนี้ตรงวันหยุดจีน คนเยอะ ที่เที่ยวและตั๋วแน่น</span>` : lv === 1 ? `<span class="sg-c mid">👥 มีวันหยุดสั้นของจีนเล็กน้อย</span>` : `<span class="sg-c ok">👥 จีนไม่ใช่วันหยุดยาว คนไม่เยอะเป็นพิเศษ</span>`;
 }
 function calPageHTML() {
   calInit();
   const on = CALP.tab === "month" ? "year" : CALP.tab;
-  return `<div class="page-h"><h1>ปฏิทินวันหยุด</h1><p class="mut">ไทย · จีน · วันสำคัญของฉัน · วางแผนวันลา</p></div>
+  return `<div class="page-h"><h1>ปฏิทินวันหยุด</h1><p class="mut">วันหยุดไทย · วันสำคัญของฉัน · วางแผนวันลา (จีนไว้เทียบว่าคนเยอะไหม)</p></div>
     <div class="seg" role="tablist">${CAL_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" data-ct="${k}">${l}</button>`).join("")}</div>
     <div class="card"><div class="panel">${CALP.tab === "year" ? calYearHTML() : CALP.tab === "month" ? calMonthPageHTML() : CALP.tab === "leave" ? calLeaveHTML() : ""}${CALP.tab === "list" ? "" : ""}</div></div>
     ${CALP.tab === "list" ? holidayCardHTML() : ""}`;
