@@ -45,6 +45,18 @@ function dayTimeline(day, di) {
   return out;
 }
 const tRange = r => r.arr != null && r.dep != null && r.dep !== r.arr ? hhmm(r.arr) + "–" + hhmm(r.dep) : hhmm(r.arr ?? r.dep);
+/* ป้ายเวลาแบบย่อ อยู่แถวเดียวกับชื่อ: บนเป็นเวลาเริ่ม ล่างเป็นเวลาออก/ข้อความสั้น (รายละเอียดเต็มอยู่ในการ์ดตอนกดเปิด) */
+function timeMiniHTML(p, r, stopIdx) {
+  if (!r) return "";
+  const box = (top, sub, bad, attr) => `<${attr ? "button" : "span"} class="tmini ${bad ? "bad" : ""}" ${attr || ""}><b>${top}</b><i>${sub}</i></${attr ? "button" : "span"}>`;
+  if (p.kind === "stop") {
+    const a = hhmm(r.arr ?? r.dep), d = r.dep != null && r.dep !== r.arr ? "–" + hhmm(r.dep) : "";
+    return box(esc(a), esc(r.late ? "⚠️ ช้า" : d), r.late, `data-stay="${stopIdx}" aria-label="ตั้งเวลา ${esc(tRange(r))}"`);
+  }
+  if (p.kind === "hotel") return r.dep != null ? box(esc(hhmm(r.dep)), "ออก", false, `data-tstart="1" aria-label="เวลาออกจากที่พัก"`) : box(esc(hhmm(r.arr)), "ถึง", false);
+  if (p.kind === "air") return r.fdep ? box(esc(r.fdep), "✈ ออก", !!r.warn) : r.arr != null ? box(esc(hhmm(r.arr)), "ถึง", !!r.warn) : "";
+  return "";
+}
 /* ป้ายเวลาบนการ์ด */
 function timeChipHTML(p, r, stopIdx) {
   if (!r) return "";
