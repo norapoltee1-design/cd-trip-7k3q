@@ -24,6 +24,7 @@
   <div class="sub" id="hero-sub"></div>
   <div class="stats" id="stats"></div>
 </header>
+<nav class="subnav hide" id="subnav" aria-label="หมวดในทริป"></nav>
 <nav class="chips" id="chips" aria-label="เลือกวัน"></nav>
 <main>
   <section class="view on" id="v-days"></section>
@@ -31,12 +32,13 @@
   <section class="view" id="v-trips"></section>
   <section class="view" id="v-lang"></section>
   <section class="view" id="v-notes"></section>
+  <section class="view" id="v-cal"></section>
+  <section class="view" id="v-acct"></section>
 </main>
 <nav class="tabbar" id="tabbar">
+  <button class="tab" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".7"/><circle cx="12" cy="14.5" r=".7"/><circle cx="15.5" cy="14.5" r=".7"/></svg>ปฏิทิน</button>
   <button class="tab on" data-v="days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>ทริป</button>
-  <button class="tab" data-v="metro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/><circle cx="9" cy="14" r=".6"/><circle cx="15" cy="14" r=".6"/></svg>รถไฟฟ้า</button>
-  <button class="tab" data-v="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M12 5c0 4-3 7-7 8M13 21l4-10 4 10M14.5 18h5"/></svg>พูดจีน</button>
-  <button class="tab" data-v="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>กระเป๋า</button>
+  <button class="tab" data-v="acct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>บัญชี</button>
 </nav>
 <button class="fab" id="fab-add">+ เพิ่มสถานที่</button>
 <div class="pickbar hide" id="pickbar"><span>📍 แตะตำแหน่งบนแผนที่ที่ต้องการ</span><button id="pick-x">ยกเลิก</button></div>
@@ -80,6 +82,8 @@
 <script src="app.js"></script>
 <script src="subs.js"></script>
 <script src="start.js"></script>
+<script src="calendar.js"></script>
+<script src="acct.js"></script>
 <script src="onboarding.js"></script>
 </body>
 </html>

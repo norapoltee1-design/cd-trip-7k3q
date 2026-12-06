@@ -1,7 +1,7 @@
 /* ===== ความสามารถของเครื่อง: ใช้ได้ทั้งเว็บ (PWA) และแอปจริงที่ห่อด้วย Capacitor =====
    ในแอปจริงใช้ปลั๊กอินของเครื่อง (Geolocation, LocalNotifications, Share, Haptics, Preferences, AppLauncher)
    บนเว็บใช้ความสามารถของเบราว์เซอร์แทนเท่าที่มี */
-const APP_VERSION = "1.0.0-beta (v49)";
+const APP_VERSION = "1.0.0-beta (v50)";
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => (isNative && CAP.Plugins && CAP.Plugins[n]) || null;
@@ -104,7 +104,7 @@ async function setNoti(on) {
   const L = plug("LocalNotifications"); if (!L) return toast("แจ้งเตือนใช้ได้ในแอปที่ติดตั้งจาก App Store / Google Play");
   if (on) { const p = await L.requestPermissions().catch(() => ({})); if (p.display !== "granted") { toast("ยังไม่ได้อนุญาตการแจ้งเตือน เปิดได้ในการตั้งค่าของเครื่อง"); on = false; } }
   try { localStorage.setItem(NOTI_KEY, on ? "1" : "0"); } catch (e) { }
-  const n = await scheduleNotis(); if (on) toast(`ตั้งแจ้งเตือน ${n} รายการตามแผนแล้ว`); renderNotes();
+  const n = await scheduleNotis(); if (on) toast(`ตั้งแจ้งเตือน ${n} รายการตามแผนแล้ว`); renderAcct();
 }
 function notiCardHTML() {
   return `<div class="card"><div class="panel"><h3 style="margin-top:0">🔔 แจ้งเตือนตามแผน</h3>

@@ -34,7 +34,7 @@ function syncPaywall(v) {
   el.innerHTML = paywallHTML(v); el.scrollTop = 0;
   const g = id => document.getElementById(id);
   g("pw-sub").onclick = () => dlg(`<h3 style="margin-top:0">สมัครสมาชิกรายเดือน</h3><p>ระบบชำระเงินผ่าน App Store / Google Play กำลังเตรียมอยู่ จะเปิดให้สมัครได้ในรุ่นที่ขึ้นสโตร์ ตอนนี้ลองใช้ฟีเจอร์ได้ด้วยปุ่ม "ทดลองใช้ 7 วัน (เดโม่)"</p><div class="acts"><button class="btn" id="pw-ok">ตกลง</button></div>`) || (g("pw-ok").onclick = () => $("#dlg").close());
-  g("pw-demo").onclick = () => { subDemoStart(); syncPaywall(v); show(v); if (v === "metro") renderMetro(); if (typeof renderNotes === "function") renderNotes(); toast("เปิดสิทธิ์ทดลอง 7 วันแล้ว (เดโม่)"); };
+  g("pw-demo").onclick = () => { subDemoStart(); syncPaywall(v); show(v); if (v === "metro") renderMetro(); if (typeof renderNotes === "function") renderAcct(); toast("เปิดสิทธิ์ทดลอง 7 วันแล้ว (เดโม่)"); };
   if (g("pw-login")) g("pw-login").onclick = () => authDialog("in");
   g("pw-back").onclick = () => show("days");
 }
@@ -50,9 +50,9 @@ function subCardHTML() {
 }
 function bindSubCard() {
   const a = document.getElementById("sub-demo"), b = document.getElementById("sub-off");
-  if (a) a.onclick = () => { subDemoStart(); renderNotes(); toast("เปิดสิทธิ์ทดลอง 7 วันแล้ว (เดโม่)"); };
-  if (b) b.onclick = () => { if (confirm("ยกเลิกสิทธิ์สมาชิก? รถไฟฟ้าและพูดจีนจะถูกล็อกอีกครั้ง")) { subCancel(); renderNotes(); } };
+  if (a) a.onclick = () => { subDemoStart(); renderAcct(); toast("เปิดสิทธิ์ทดลอง 7 วันแล้ว (เดโม่)"); };
+  if (b) b.onclick = () => { if (confirm("ยกเลิกสิทธิ์สมาชิก? รถไฟฟ้าและพูดจีนจะถูกล็อกอีกครั้ง")) { subCancel(); renderAcct(); } };
 }
 
 /* subs.js โหลดหลัง app.js (ซึ่งวาดหน้าครั้งแรกไปแล้ว) จึงวาดการ์ดสมาชิกและเพย์วอลล์ซ้ำอีกครั้ง */
-try { renderNotes(); syncPaywall(view); } catch (e) { }
+try { renderAcct(); syncPaywall(view); } catch (e) { }

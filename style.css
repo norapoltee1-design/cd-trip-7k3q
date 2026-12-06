@@ -427,3 +427,15 @@ input.fld,select.fld{width:100%;min-height:46px;border:1.5px solid var(--line);b
 .sg-opt.on{border-color:var(--accent);background:var(--accent-2)}.sg-l{grid-row:1/3;align-self:center;font-weight:500;color:var(--accent-ink)}.sg-t{font-size:13.5px}.sg-d{font-size:12px;color:var(--muted)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.th{background:#1F2D52;color:#BFD0FF}:root:not([data-theme="light"]) .cd.cn{background:#4A2219;color:#FFB4A0}:root:not([data-theme="light"]) .cd.my{background:#3A2A4A;color:#D9BCF2}:root:not([data-theme="light"]) .cd.win{background:#46340F;color:#F5CD7A}:root:not([data-theme="light"]) .cd.wk,.cw.wk{color:#FF9A8C}}
 .row2>*{min-width:0}input[type=date].fld{min-width:0;max-width:100%;padding-right:6px;font-size:15px}
+
+/* ===== แถบล่าง 3 ปุ่ม · แถบหมวดในทริป · หน้าปฏิทิน/บัญชี ===== */
+.subnav{display:flex;gap:6px;overflow-x:auto;padding:4px 18px 8px;scrollbar-width:none}.subnav::-webkit-scrollbar{display:none}
+.subnav.hide{display:none}.subnav button,.seg button{flex:none;min-height:38px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.subnav button.on,.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+body.v-cal .hero,body.v-acct .hero{display:none}
+.page-h{padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}.page-h h1{margin:0;font-size:26px}.page-h p{margin:2px 0 0;font-size:13px}
+.yr-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:10px}@media (min-width:700px){.yr-grid{grid-template-columns:repeat(3,1fr)}}@media (min-width:1000px){.yr-grid{grid-template-columns:repeat(4,1fr)}}
+.mm-t{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;font-weight:500;font-size:14px;padding:2px 0 4px;cursor:pointer}
+.cal-grid.mini{gap:2px}.cal-grid.mini .cw{font-size:10px}.cal-grid.mini .cd{min-height:0;height:22px;aspect-ratio:auto;font-size:11px;border-radius:6px;border-width:1px}
+.cal-leg i.win{background:#FFF0CF}

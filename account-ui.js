@@ -40,7 +40,7 @@ function bindAccountCard() {
   on("ac-name", () => {
     dlg(`<h3 style="margin-top:0">เปลี่ยนชื่อที่แสดง</h3><input class="fld" id="nm-v" maxlength="40" value="${esc(ACCT.name || "")}" autocomplete="name"><div class="acts" style="margin-top:12px"><button class="btn primary" id="nm-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="nm-x">ยกเลิก</button></div>`);
     g("nm-x").onclick = () => $("#dlg").close();
-    g("nm-ok").onclick = async () => { const v = g("nm-v").value.trim(); if (!v) return toast("ใส่ชื่อ"); await acctRename(v); $("#dlg").close(); renderNotes(); };
+    g("nm-ok").onclick = async () => { const v = g("nm-v").value.trim(); if (!v) return toast("ใส่ชื่อ"); await acctRename(v); $("#dlg").close(); renderAcct(); };
   });
   on("ac-out", () => { if (confirm("ออกจากระบบ? ข้อมูลของบัญชีนี้ยังอยู่ในเครื่องและบนคลาวด์ เข้าสู่ระบบใหม่แล้วจะกลับมา")) acctSignOut(); });
   on("ac-del", deleteDialog);

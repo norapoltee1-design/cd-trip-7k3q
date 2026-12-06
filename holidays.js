@@ -161,9 +161,8 @@ function holidayCardHTML() {
   const upTh = []; for (let n = iso2n(from), k = 0; k < 400 && upTh.length < 6; n++, k++) { const iso = n2iso(n), t = thHolOn(iso); if (t && !(upTh.length && upTh[upTh.length - 1].t === t && iso2n(iso) - iso2n(upTh[upTh.length - 1].iso) < 3)) upTh.push({ iso, t }); }
   const cn = CN_HOL.filter(h => h.b >= from);
   const mine = myHols();
-  return `<div class="section-title">ปฏิทินวันหยุด</div><div class="card"><div class="panel">
-    <div id="cal-box">${calBoxHTML()}</div>
-    <h3>ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
+  return `<div class="card"><div class="panel">
+    <h3 style="margin-top:0">ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
     ${hits.length ? hits.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))}</b><div>${h.c ? `<div class="hol-chip c${h.c.lv}">${esc(h.c.txt)}</div>` : ""}${h.th ? `<div class="hol-chip th">🇹🇭 ${esc(h.th)}</div>` : ""}${h.my ? `<div class="hol-chip my">⭐ ${esc(h.my)}</div>` : ""}</div></div>`).join("") : `<p class="mut" style="margin:0 0 6px">ไม่มีวันหยุดไทย/จีนหรือวันสำคัญของคุณในช่วงทริปนี้</p>`}
     <div class="acts" style="margin-top:10px"><button class="btn" id="hol-rec">🧭 ไปช่วงไหน ควรไปเมืองไหน</button></div>
     <h3>วันหยุดจีนที่ควรเลี่ยง <span style="font-weight:400;font-size:13px;color:var(--muted)">ปี 2027 ตามประกาศทางการ</span></h3>
@@ -179,12 +178,11 @@ function holidayCardHTML() {
 }
 function bindHolidayCard() {
   const g = id => document.getElementById(id);
-  calBind();
   if (g("hol-rec")) g("hol-rec").onclick = recommendDialog;
   if (g("mh-add")) g("mh-add").onclick = () => {
     const d = g("mh-d").value, n = g("mh-n").value.trim(); if (!d || !n) return toast("เลือกวันที่และใส่ชื่อ");
     ALL.myHol = myHols(); ALL.myHol.push(g("mh-y").checked ? { md: d.slice(5), name: n } : { date: d, name: n });
-    save(); renderNotes(); if (typeof renderDays === "function") try { renderDays(); } catch (e) { }
+    save(); renderCal(); if (typeof renderDays === "function") try { renderDays(); } catch (e) { }
   };
-  document.querySelectorAll("[data-hdel]").forEach(b => b.onclick = () => { ALL.myHol = myHols(); ALL.myHol.splice(+b.dataset.hdel, 1); save(); renderNotes(); });
+  document.querySelectorAll("[data-hdel]").forEach(b => b.onclick = () => { ALL.myHol = myHols(); ALL.myHol.splice(+b.dataset.hdel, 1); save(); renderCal(); });
 }

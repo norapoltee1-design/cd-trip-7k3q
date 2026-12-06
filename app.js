@@ -356,7 +356,7 @@ function renderNotes() {
   S.checks = S.checks || {};
   const shows = showCards();
   const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
-  $("#v-notes").innerHTML = `<button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>${accountCardHTML()}${typeof subCardHTML === "function" ? subCardHTML() : ""}${holidayCardHTML()}${isNative ? "" : installCardHTML()}${notiCardHTML()}
+  $("#v-notes").innerHTML = `
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
@@ -385,9 +385,6 @@ function renderNotes() {
     <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
   <div class="section-title">เกี่ยวกับแอป</div>
   <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
-  if (!isNative) refreshInstallCard();
-  bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard(); bindHolidayCard();
-  const nt = $("#noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
   $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
   $("#bk-add").onclick = () => { const d = $("#bk-d").value.trim(), t = $("#bk-t").value.trim(); if (!t) return toast("ใส่รายละเอียดการจอง"); S.bookings.push({ d, t }); save(); renderNotes(); };
@@ -443,14 +440,26 @@ function showPhrase(f) {
 function dlg(html) { const d = $("#dlg"); d.className = ""; d.innerHTML = html; if (!d.open) d.showModal(); }
 
 
-function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); }
+function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); if (typeof renderAcct === "function") { renderAcct(); renderCal(); } }
+/* แถบหมวดในแท็บทริป */
+const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["metro", "🚇 รถไฟฟ้า"], ["lang", "🗣️ พูดจีน"]];
+function renderSubnav(v) {
+  const el = $("#subnav"); if (!el) return;
+  const inTrip = SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
+  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${l}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
+}
 function show(v) {
   if (typeof pushViewState === "function") pushViewState(v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
-  document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === v));
-  $("#chips").classList.toggle("hide", v === "metro" || v === "notes" || v === "lang" || v === "trips");
+  const tabOf = v === "cal" || v === "acct" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
+  document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === tabOf));
+  $("#chips").classList.toggle("hide", v !== "days");
+  document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct");
+  renderSubnav(v);
   if (v === "trips") renderTrips();
+  if (v === "cal") renderCal();
+  if (v === "acct") renderAcct();
   if (v === "metro") renderMetro();   // ให้วันในหน้ารถไฟฟ้าตามวันที่เปิดอยู่ในแท็บทริป
   if (typeof BM !== "undefined") BM.resizeAll();
   $("#fab-add").classList.toggle("hide", v !== "days");
