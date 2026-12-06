@@ -477,7 +477,14 @@ dialog#dlg:not(.sheet) #ay-y{min-height:44px}
 .stop .name-tog .name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stop .tog-i{margin-left:auto;color:var(--muted);font-size:13px;padding-left:6px}
 .stop .cn{font-size:13px;margin-top:0}
-.stop .acts{margin-top:8px}.stop .go{min-height:38px;padding:0 16px;font-size:14px}.stop .more-btn{min-height:38px;min-width:44px;padding:0 10px}
+/* ปุ่ม "พาไปเลย" อยู่ขวาชื่อ: ซ้ายเป็นชื่อ+ชื่อจีน ขวาเป็นปุ่ม */
+.stop .stop-head{display:flex;align-items:center;gap:8px}
+.stop .head-l{flex:1;min-width:0}
+.stop .name-tog .tag{flex:none}
+.stop .stop-head .name-tog .name{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;word-break:break-word}
+.stop .stop-head .acts .go .gi{font-size:15px}
+.stop .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stop .acts{margin-top:0;flex:none;gap:6px}.stop .acts .go{flex:none;min-height:38px;padding:0 10px;font-size:13.5px;white-space:nowrap}.stop .acts .more-btn{flex:none;min-height:38px;min-width:38px;width:38px;padding:0}
 .stop .stop-more{margin-top:6px}
 .leg-btn{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .leg-btn .lg-i{font-size:16px}.leg-btn .lg-t{flex:1;min-width:0;line-height:1.4}.leg-btn .lg-e{color:var(--accent);font-size:12px;white-space:nowrap}
