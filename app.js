@@ -160,27 +160,31 @@ let SHEETS = [];
 const goUrl = p => p.ll ? `https://uri.amap.com/navigation?to=${p.ll[0]},${p.ll[1]},${enc(p.zh)}&mode=bus&policy=1&coordinate=gaode&callnative=1` : amapOpen(p);
 function openSheet(idx) {
   const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
-  const { p, prev, i, k, isExtra } = s, it = [];
-  const A = (ic, txt, href) => it.push(`<a class="sh-item" href="${esc(href)}" target="_blank" rel="noopener"><i>${ic}</i>${txt}</a>`);
-  const B = (ic, txt, attr) => it.push(`<button class="sh-item" ${attr}><i>${ic}</i>${txt}</button>`);
-  A("📍", "ดูหมุดใน Amap", amapOpen(p));
-  A("🌐", "เปิดใน Google Maps (ต้องมี eSIM/VPN)", googleOpen(p));
+  const { p, prev, i, k, isExtra } = s;
+  /* เมนูแบบกลุ่ม: แต่ละกลุ่มเป็นปุ่มสี่เหลี่ยมเล็กเรียงกัน แทนรายการยาวทีละบรรทัด */
+  const G = { nav: [], info: [], lang: [] };
+  const A = (g, ic, txt, href) => G[g].push(`<a class="sh-tile" href="${esc(href)}" target="_blank" rel="noopener"><i>${ic}</i><span>${txt}</span></a>`);
+  const B = (g, ic, txt, attr) => G[g].push(`<button class="sh-tile" type="button" ${attr}><i>${ic}</i><span>${txt}</span></button>`);
+  let from = "";
+  A("nav", "📍", "หมุด Amap", amapOpen(p));
   if (prev && prev.ll && p.ll && prev.kind !== "air" && k !== "air" && km(prev.ll, p.ll) > .03) {
-    const from = prev.kind === "hotel" ? "ที่พัก" : "จุด " + (prev.no || "ก่อนหน้า"), d = km(prev.ll, p.ll);
-    if (d < 1.5) A("🚶", "เดินจาก" + from, navMode(prev, p, "walk"));
-    A("🚇", "รถไฟฟ้า/บัส จาก" + from + " (Amap)", navMode(prev, p, "bus"));
-    A("🚕", "แท็กซี่จาก" + from + " (Amap)", navMode(prev, p, "car"));
+    from = prev.kind === "hotel" ? "ที่พัก" : "จุด " + (prev.no || "ก่อนหน้า");
+    if (km(prev.ll, p.ll) < 1.5) A("nav", "🚶", "เดิน", navMode(prev, p, "walk"));
+    A("nav", "🚇", "รถไฟฟ้า/บัส", navMode(prev, p, "bus"));
+    A("nav", "🚕", "แท็กซี่", navMode(prev, p, "car"));
   }
-  if (p.ll && M().city) { PLAN.push({ p, prev }); B("🚇", "ค้นเส้นทางรถไฟฟ้าในแอป", `data-mtplan="${PLAN.length - 1}"`); }
-  if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("🧭", "ที่เที่ยวใกล้ๆ จุดนี้", `data-near="${idx}"`);
-  if (k !== "air") { A("⭐", "ดูรีวิวใน Trip.com", tripcomUrl(p.zh)); A("📕", "ดูรีวิวใน 小红书 (Xiaohongshu)", xhsUrl(p.zh)); }
-  if (k !== "air") B("💬", "ถามทางเป็นภาษาจีน", `data-ask="${esc(p.zh)}"`);
-  B("📋", "คัดลอกชื่อจีน", `data-copy="${esc(p.zh)}"`);
-  if (k !== "air" && enName(p)) B("🔤", "คัดลอกชื่ออังกฤษ (" + esc(enName(p)) + ")", `data-copy="${esc(enName(p))}"`);
-  if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("🍽", "จองร้าน / หาราคาดี (สมาชิก)", `data-book="${idx}"`);
-  if (p.ll && prev && prev.ll && k !== "air") B("🧭", "นำทางในแอป (สมาชิก · เร็วๆ นี้)", `data-navin="${idx}"`);
-  if (k === "stop" && !isExtra) B("✏️", "แก้ไขสถานที่นี้", `data-edit="${i}"`);
-  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div><div class="sh-list">${it.join("")}</div>`);
+  if (p.ll && M().city) { PLAN.push({ p, prev }); B("nav", "🗺️", "สายรถไฟฟ้า<br>ในแอป", `data-mtplan="${PLAN.length - 1}"`); }
+  if (p.ll && prev && prev.ll && k !== "air") B("nav", "🧭", "นำทางในแอป ⭐", `data-navin="${idx}"`);
+  A("nav", "🌐", "Google Maps", googleOpen(p));
+  if (k !== "air") { A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); }
+  if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("info", "📌", "ที่เที่ยว<br>ใกล้ๆ", `data-near="${idx}"`);
+  if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("info", "🍽️", "จองร้าน ⭐", `data-book="${idx}"`);
+  if (k !== "air") B("lang", "💬", "ถามทาง<br>ภาษาจีน", `data-ask="${esc(p.zh)}"`);
+  B("lang", "📋", "คัดลอก<br>ชื่อจีน", `data-copy="${esc(p.zh)}"`);
+  if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
+  const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
+  const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>` : "";
+  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${grp("🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก · Google Maps ต้องมี eSIM/VPN</p>`);
 }
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
 let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
