@@ -439,3 +439,5 @@ body.v-cal .hero,body.v-acct .hero{display:none}
 .mm-t{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;font-weight:500;font-size:14px;padding:2px 0 4px;cursor:pointer}
 .cal-grid.mini{gap:2px}.cal-grid.mini .cw{font-size:10px}.cal-grid.mini .cd{min-height:0;height:22px;aspect-ratio:auto;font-size:11px;border-radius:6px;border-width:1px}
 .cal-leg i.win{background:#FFF0CF}
+.cd.win2{background:#FDF6E3}.cd.lv2{background:#F8DFA6;color:#6B4A06}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.win2{background:#3A2F14}:root:not([data-theme="light"]) .cd.lv2{background:#6B4F12;color:#F5CD7A}}
