@@ -170,6 +170,7 @@ function openSheet(idx) {
   B("📋", "คัดลอกชื่อจีน", `data-copy="${esc(p.zh)}"`);
   if (k !== "air" && enName(p)) B("🔤", "คัดลอกชื่ออังกฤษ (" + esc(enName(p)) + ")", `data-copy="${esc(enName(p))}"`);
   if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("🍽", "จองร้าน / หาราคาดี (สมาชิก)", `data-book="${idx}"`);
+  if (p.ll && prev && prev.ll && k !== "air") B("🧭", "นำทางในแอป (สมาชิก · เร็วๆ นี้)", `data-navin="${idx}"`);
   if (k === "stop" && !isExtra) B("✏️", "แก้ไขสถานที่นี้", `data-edit="${i}"`);
   sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div><div class="sh-list">${it.join("")}</div>`);
 }
@@ -460,7 +461,7 @@ function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null
 
 function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); if (typeof renderAcct === "function") { renderAcct(); renderCal(); } }
 /* แถบหมวดในแท็บทริป */
-const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["metro", "🚇 รถไฟฟ้า"], ["lang", "🗣️ พูดจีน"]];
+const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["metro", "🚇 รถไฟฟ้า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
   const inTrip = SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
@@ -478,6 +479,7 @@ function show(v) {
   if (v === "trips") renderTrips();
   if (v === "cal") renderCal();
   if (v === "acct") renderAcct();
+  if (v === "ai" && typeof renderAI === "function") renderAI();
   if (v === "metro") renderMetro();   // ให้วันในหน้ารถไฟฟ้าตามวันที่เปิดอยู่ในแท็บทริป
   if (typeof BM !== "undefined") BM.resizeAll();
   $("#fab-add").classList.toggle("hide", v !== "days");

@@ -3,13 +3,14 @@
    จึงมีปุ่มทดลองเปิดใช้ 7 วัน (เดโม่) เก็บในเครื่องนี้เท่านั้น ใส่ paywall:false ใน config.js เพื่อปิดการล็อกทั้งหมด */
 const SUB_FEATURES = {
   metro: { t: "รถไฟฟ้า", ic: "🚇", b: ["แตะ A และ B บนแผนที่ แล้วบอกว่าขึ้นสายไหน ลงที่ไหน เดินกี่นาที", "แผนที่รถไฟฟ้า 9 เมือง ใช้ออฟไลน์ได้", "แยกตามวันของทริป ดูสถานีใกล้ที่พักและที่เที่ยว"] },
+  ai: { t: "AI & สมาชิก", ic: "✨", b: ["AI จัดเวลาและเส้นทาง เลือกช่วงแสงสวยและเลี่ยงคนเยอะ (กำลังเตรียม)", "อ่านรีวิว TikTok / 小红书 แล้วเพิ่มที่เที่ยวเข้าแผน", "นำทางในแอปและค้นจาก Amap (รอเชื่อมต่อ)", "เวลาพระอาทิตย์ขึ้น-ตกและแสงสวยของทุกวัน"] },
   lang: { t: "พูดจีน", ic: "🗣️", b: ["ประโยคที่ใช้บ่อยตอนเที่ยวจีน แตะเพื่อโชว์ตัวใหญ่ให้คนจีนอ่าน", "ฟังเสียงภาษาจีนจากเครื่อง ใช้ออฟไลน์ได้", "หมวดอาหาร เดินทาง ที่พัก ฉุกเฉิน"] }
 };
 const paywallOn = () => (window.WANLA_CFG || {}).paywall !== false;
 const subKey = () => acctKey("cd-sub-v1");
 const subInfo = () => { try { return JSON.parse(localStorage.getItem(subKey())); } catch (e) { return null; } };
 const subActive = () => { const s = subInfo(); return !!(s && s.until > Date.now()); };
-const gated = v => (v === "metro" || v === "lang") && paywallOn() && !subActive();
+const gated = v => (v === "metro" || v === "lang" || v === "ai") && paywallOn() && !subActive();
 function subDemoStart() { try { localStorage.setItem(subKey(), JSON.stringify({ plan: "monthly", demo: true, until: Date.now() + 7 * 864e5 })); } catch (e) { } }
 function subCancel() { try { localStorage.removeItem(subKey()); } catch (e) { } }
 const subLeft = () => { const s = subInfo(); return s ? Math.max(0, Math.ceil((s.until - Date.now()) / 864e5)) : 0; };

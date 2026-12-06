@@ -156,7 +156,9 @@ function flightCardHTML(f, i) {
       <div class="fl-ar" aria-hidden="true"><span>✈</span></div>
       <div class="fl-ap r"><b>${esc(f.to || "?")}</b><span class="fl-t">${esc(f.arr || "--:--")}</span><span class="fl-n">${esc(apName(f.to))}${f.termA ? " · " + esc(f.termA) : ""}</span></div></div>
     <div class="fl-m">${meta}</div>
-    <div class="acts">${f.no ? `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>` : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button></div>
+    <div class="acts">${f.no ? (flDaysTo(f.date) > 1
+      ? `<button class="btn sm primary" style="--c:var(--sky)" data-flst="${i}">📡 สถานะไฟลต์ ${esc(flDateLabel(f.date))}</button>`
+      : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button></div>
   </div>`;
 }
 const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:12px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
@@ -256,3 +258,23 @@ function addFlightsToDays(list) {
   });
   return changed;
 }
+
+/* สถานะไฟลต์ตามวันที่จอง: เว็บติดตามเที่ยวบินมีข้อมูลเกต/ดีเลย์ของรอบนั้นแค่ราว 1–2 วันก่อนบิน
+   ถ้ายังเหลือหลายวัน ไม่เปิดหน้าสถานะของ "วันนี้" ให้สับสน แต่บอกว่ารอได้เมื่อไหร่ และมีลิงก์ดูตารางบินล่วงหน้า */
+function flDaysTo(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), [y, m, d] = iso.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - today) / 864e5);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-flst]"); if (!b) return;
+  const f = S.flights[+b.dataset.flst]; if (!f) return;
+  const n = flDaysTo(f.date), [y, m, d] = f.date.split("-").map(Number);
+  const en = d + " " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1] + " " + y;
+  const g = "https://www.google.com/search?q=" + encodeURIComponent(f.no + " flight status " + en);
+  dlg(`<h3 style="margin-top:0">📡 สถานะไฟลต์ ${esc(f.no)} · ${esc(flDateLabel(f.date))}</h3>
+    <p style="margin:0 0 8px;line-height:1.6">อีก <b>${n} วัน</b> ถึงวันบิน เว็บติดตามเที่ยวบินจะมีเกต เวลาจริง และดีเลย์ของเที่ยวบินวันที่คุณจองประมาณ <b>1–2 วันก่อนบิน</b> ตอนนี้ถ้ากดดูสถานะสด จะเห็นเที่ยวบินของวันนี้ซึ่งไม่ใช่รอบของคุณ</p>
+    <p class="mut" style="font-size:13px;margin:0 0 10px">ปุ่มนี้จะเปลี่ยนเป็น "เกต/สถานะสด" ให้อัตโนมัติเมื่อใกล้วันบิน แอปติดตั้งจะเตือนก่อนเครื่องออก 3 ชั่วโมงถ้าเปิดแจ้งเตือนไว้</p>
+    <div class="acts"><a class="btn" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">ดูตารางบินล่วงหน้า (FlightAware)</a><a class="btn" href="${esc(g)}" target="_blank" rel="noopener">ค้นพร้อมวันที่ใน Google</a></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Google ใช้ในจีนต้องมี eSIM/VPN · ใน FlightAware ให้เลือกแถวที่ตรงวันที่ ${esc(flDateLabel(f.date))}</p>`);
+});

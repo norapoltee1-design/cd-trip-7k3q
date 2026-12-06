@@ -464,3 +464,10 @@ input.dmy{letter-spacing:.5px}
 .nm-quick{margin:8px 0}
 dialog#dlg:not(.sheet) #ay-y{min-height:44px}
 .bk-list{margin:0 0 8px;padding-left:20px;line-height:1.65;font-size:14px}.bk-out{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:6px 0}
+
+/* ===== หน้า AI & สมาชิก ===== */
+.ai-soon{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:var(--accent-2);color:var(--accent-ink);font-size:12px;font-weight:500;vertical-align:middle}
+.ai-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.ai-tags button{min-height:36px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:inherit;font-size:13.5px;cursor:pointer}
+.ai-tags button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ai-day{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.ai-line{font-size:13px;margin-top:3px;line-height:1.5}
+.nv-row{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.nv-row .btn{align-self:flex-start;margin-top:4px}

@@ -6,6 +6,7 @@ function renderAcct() {
   el.innerHTML = `<div class="page-h"><h1>บัญชี</h1><p class="mut">บัญชี · สมาชิก · การตั้งค่า</p></div>
     ${accountCardHTML().replace('<div class="section-title">บัญชีของฉัน</div>', "")}
     ${typeof subCardHTML === "function" ? subCardHTML() : ""}
+    <button class="btn howto-btn" id="ac-ai">✨ ฟีเจอร์สมาชิก (AI · นำทาง · รีวิว)</button>
     ${notiCardHTML()}
     ${isNative ? "" : installCardHTML()}
     <button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>
@@ -15,6 +16,7 @@ function renderAcct() {
   bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard();
   const nt = document.getElementById("noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   const st = document.getElementById("ac-start"); if (st) st.onclick = () => startScreen();
+  const ai = document.getElementById("ac-ai"); if (ai) ai.onclick = () => show("ai");
   window.scrollTo(0, y);
 }
 /* acct.js / calendar.js โหลดหลัง app.js (ที่วาดหน้าครั้งแรกไปแล้ว) จึงวาดหน้าบัญชีและปฏิทินครั้งแรกที่นี่ */
