@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", ".github/workflows/ios.yml"]
+permissions:
+  contents: write   # อัปโหลด APK ขึ้นหน้า Releases (ลิงก์ดาวน์โหลดตรง)
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,3 +32,14 @@ jobs:
           name: tiewjeen-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+      # ลิงก์ดาวน์โหลดตรงสำหรับติดตั้งบนมือถือ Android (ทดสอบ):
+      # https://github.com/<owner>/<repo>/releases/download/android-latest/tiewjeen-test.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk tiewjeen-test.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: "เที่ยวจีน · Android ทดสอบ (ล่าสุด)"
+          body: "ไฟล์ทดสอบล่าสุด สร้างอัตโนมัติจาก commit ${{ github.sha }} · ติดตั้งบน Android: ดาวน์โหลด tiewjeen-test.apk แล้วเปิดไฟล์ (อนุญาตติดตั้งจากแหล่งนี้ครั้งแรก)"
+          prerelease: true
+          make_latest: false
+          files: tiewjeen-test.apk
