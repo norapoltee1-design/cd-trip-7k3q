@@ -433,6 +433,7 @@ function show(v) {
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === v));
   $("#chips").classList.toggle("hide", v === "metro" || v === "notes" || v === "lang" || v === "trips");
   if (v === "trips") renderTrips();
+  if (v === "metro") renderMetro();   // ให้วันในหน้ารถไฟฟ้าตามวันที่เปิดอยู่ในแท็บทริป
   if (typeof BM !== "undefined") BM.resizeAll();
   $("#fab-add").classList.toggle("hide", v !== "days");
   if (v !== "days" && typeof cancelPick === "function") cancelPick();
