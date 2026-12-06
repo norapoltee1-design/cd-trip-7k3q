@@ -45,14 +45,21 @@ function renderAI() {
     <p class="mut" style="font-size:12.5px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
     ${days}</div></div>
   <div class="card"><div class="panel">
-    <h3 style="margin-top:0">🎬 อ่านรีวิวและคลิปเที่ยวจีน</h3>
+    <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
     <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / 小红书) หรืออัปโหลดคลิปที่ถ่ายเอง แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้ (แอปไม่ได้ดึงข้อมูลจากลิงก์เอง)</p>
     <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว เช่น 成都必去：宽窄巷子、锦里、大熊猫基地…"></textarea>
     <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
     <p class="mut" style="font-size:12px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
-    <div class="flab" style="margin-top:10px">งานที่ส่งให้ AI</div>
+    <div class="flab" style="margin-top:12px">📷 ถ่ายรูปให้ AI ช่วย</div>
+    <div class="aiq-photo">
+      <label><i>🍜</i>แปลเมนูอาหาร<input type="file" accept="image/*" data-aiqphoto="menu" hidden></label>
+      <label><i>🎫</i>อ่านตั๋ว / ใบจอง<input type="file" accept="image/*" data-aiqphoto="ticket" hidden></label>
+      <label><i>🔍</i>ป้ายนี้คืออะไร<input type="file" accept="image/*" data-aiqphoto="sign" hidden></label>
+    </div>
+    <p class="mut" style="font-size:12px;margin:6px 0 0;line-height:1.55">ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · รูปถูกลบทันทีหลังอ่าน · ตั๋ว: AI ไม่เก็บชื่อผู้โดยสาร เลขบัตร หรือเบอร์โทร</p>
+    <div class="flab" style="margin-top:12px">งานที่ส่งให้ AI</div>
     <div id="aiq-jobs"><p class="mut" style="font-size:13px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
@@ -107,6 +114,7 @@ function bindAI() {
   if (g("ai-undo")) g("ai-undo").onclick = aiUndo;
   g("tk-ai").onclick = () => { const t = g("tk-t").value.trim(); if (t.length < 4) return toast("วางข้อความรีวิวก่อน"); aiqSend("text", t.slice(0, 6000)); };
   g("aiq-file").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("clip", f); };
+  document.querySelectorAll("[data-aiqphoto]").forEach(inp => inp.onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend(inp.dataset.aiqphoto, f); });
   aiqRefresh();
   g("nv-soon").onclick = () => soonDialog("🧭 นำทางในแอป", "จะเปิดใช้หลังเชื่อมต่อ API เส้นทางของ Amap (กำลังติดต่อ Alibaba Cloud) ระหว่างนี้กด \"พาไปเลย\" ที่การ์ดสถานที่เพื่อเปิดแอป Amap หรือใช้รถไฟฟ้าในแอปได้");
   g("am-soon").onclick = () => soonDialog("🔎 ค้นจาก Amap", "จะเปิดใช้หลังเชื่อมต่อ API ค้นหาสถานที่ของ Amap ระหว่างนี้ในหน้าเพิ่มสถานที่ มีปุ่ม \"ค้นใน Amap\" ที่เปิดแอป Amap ค้นให้");
@@ -271,9 +279,12 @@ const AIQ_ERR = {
   bad_type: "รองรับเฉพาะวิดีโอ mp4 / mov / webm",
   bad_text: "ข้อความสั้นหรือยาวเกินไป (ไม่เกิน 6,000 ตัวอักษร)",
   upload_failed: "อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง",
+  bad_image: "เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่หรือเลือกรูป JPG/PNG",
   failed: "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"
 };
-const JOB_ERR = e => /^clip_too_long:(\d+)/.test(e || "") ? `คลิปยาวเกิน 3 นาที (${RegExp.$1} วินาที) ตัดให้สั้นลงแล้วส่งใหม่` : e === "download_failed" ? "เปิดไฟล์คลิปไม่ได้ ลองส่งใหม่" : "อ่านไม่สำเร็จ ลองส่งใหม่";
+const JOB_ERR = e => /^clip_too_long:(\d+)/.test(e || "") ? `คลิปยาวเกิน 3 นาที (${RegExp.$1} วินาที) ตัดให้สั้นลงแล้วส่งใหม่` : e === "download_failed" ? "เปิดไฟล์ไม่ได้ ลองส่งใหม่" : e === "not_a_menu" ? "ไม่เห็นเมนูอาหารในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า" : e === "not_a_ticket" ? "ไม่เห็นตั๋วหรือใบจองในรูปนี้" : "อ่านไม่สำเร็จ ลองส่งใหม่";
+const JOB_KIND = { text: "📝 ข้อความ", clip: "🎬 คลิป", menu: "🍜 เมนู", ticket: "🎫 ตั๋ว/ใบจอง", sign: "🔍 ป้าย" };
+const MEAT = { pork: "หมู", beef: "เนื้อวัว", chicken: "ไก่", lamb: "แกะ", fish: "ปลา", seafood: "ทะเล", offal: "เครื่องใน", none: "ไม่มีเนื้อ" };
 let AIQ_TIMER = null, AIQ_JOBS = null, AIQ_HAS_KIND = true;
 async function aiqToken() {
   if (!cloudOn() || !ACCT || ACCT.demo) throw { code: "sign_in" };
@@ -291,16 +302,37 @@ async function aiqSubmitText(text) {
   const tok = await aiqToken();
   try { return await sb("/rest/v1/rpc/text_submit", { method: "POST", token: tok, body: { p_text: text } }); } catch (e) { throw { code: aiqCode(e) }; }
 }
+/* อัปไฟล์ขึ้น bucket แล้วเรียก RPC ส่งงาน ถ้าส่งงานไม่ผ่านจะลบไฟล์ทิ้ง */
+async function aiqUpload(bucket, blob, type, ext, rpc, args) {
+  const tok = await aiqToken(), base = CFG.supabaseUrl.replace(/\/$/, "");
+  const path = ACCT.id + "/" + crypto.randomUUID() + "." + ext, hdr = { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey };
+  let r; try { r = await fetch(base + "/storage/v1/object/" + bucket + "/" + path, { method: "POST", headers: Object.assign({ "Content-Type": type, "x-upsert": "false" }, hdr), body: blob }); } catch (e) { throw { code: "net" }; }
+  if (!r.ok) { const t = await r.text().catch(() => ""); throw { code: r.status === 413 || /too large|exceeded/i.test(t) ? "too_big" : /bucket not found|not found/i.test(t) ? "not_ready" : /mime|type/i.test(t) ? "bad_type" : "upload_failed" }; }
+  try { return await sb("/rest/v1/rpc/" + rpc, { method: "POST", token: tok, body: Object.assign({ p_path: path }, args || {}) }); }
+  catch (e) { fetch(base + "/storage/v1/object/" + bucket + "/" + path, { method: "DELETE", headers: hdr }).catch(() => { }); throw { code: aiqCode(e) }; }
+}
 async function aiqSubmitClip(file) {
   if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) throw { code: "bad_type" };
   if (file.size > 50 * 1024 * 1024) throw { code: "too_big" };
-  const tok = await aiqToken(), base = CFG.supabaseUrl.replace(/\/$/, "");
   const ext = file.type === "video/quicktime" ? "mov" : file.type === "video/webm" ? "webm" : "mp4";
-  const path = ACCT.id + "/" + crypto.randomUUID() + "." + ext, hdr = { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey };
-  let r; try { r = await fetch(base + "/storage/v1/object/clips/" + path, { method: "POST", headers: Object.assign({ "Content-Type": file.type, "x-upsert": "false" }, hdr), body: file }); } catch (e) { throw { code: "net" }; }
-  if (!r.ok) { const t = await r.text().catch(() => ""); throw { code: r.status === 413 || /too large|exceeded/i.test(t) ? "too_big" : /bucket not found|not found/i.test(t) ? "not_ready" : /mime|type/i.test(t) ? "bad_type" : "upload_failed" }; }
-  try { return await sb("/rest/v1/rpc/clip_submit", { method: "POST", token: tok, body: { p_path: path } }); }
-  catch (e) { fetch(base + "/storage/v1/object/clips/" + path, { method: "DELETE", headers: hdr }).catch(() => { }); throw { code: aiqCode(e) }; }
+  return aiqUpload("clips", file, file.type, ext, "clip_submit");
+}
+/* ย่อรูปเหลือด้านยาวไม่เกิน 1600px เป็น JPEG (เร็วขึ้น และลบข้อมูล EXIF/GPS ในรูปไปด้วย) */
+async function aiqShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85)); if (!b) throw 0; return b;
+  } catch (e) { throw { code: "bad_image" }; } finally { URL.revokeObjectURL(url); }
+}
+async function aiqSubmitPhoto(kind, file) {
+  if (!/^image\//.test(file.type || "image/")) throw { code: "bad_image" };
+  const blob = await aiqShrink(file);
+  if (blob.size > 5 * 1024 * 1024) throw { code: "too_big" };
+  return aiqUpload("photos", blob, "image/jpeg", "jpg", "photo_submit", { p_kind: kind });
 }
 async function aiqList() {
   const tok = await aiqToken(), q = "&order=created_at.desc&limit=10";
@@ -322,9 +354,9 @@ function aiqJobsHTML(jobs) {
   if (!jobs.length) return `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
   const ST = { queued: ["⏳", "รอคิว"], processing: ["🔄", "กำลังอ่าน"], done: ["✅", "เสร็จแล้ว"], error: ["⚠️", "ไม่สำเร็จ"] };
   return jobs.map(j => {
-    const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = j.kind === "text" ? "📝 ข้อความ" : "🎬 คลิป";
+    const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
     const pl = j.status === "done" ? aiqPlaces(j) : [];
-    const res = j.status === "done" ? (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("") : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : "") + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
     return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
   }).join("");
 }
@@ -339,9 +371,9 @@ async function aiqRefresh() {
 }
 async function aiqSend(kind, val) {
   if (gated("ai")) { show("ai"); return; }
-  aiWait(kind === "text" ? "📝 ส่งข้อความให้ AI" : "🎬 อัปโหลดคลิป", kind === "text" ? "กำลังส่ง…" : "กำลังอัปโหลด… (คลิปใหญ่อาจใช้เวลาสักครู่)");
+  aiWait(kind === "text" ? "📝 ส่งข้อความให้ AI" : (JOB_KIND[kind] || "") + " ส่งให้ AI", kind === "text" ? "กำลังส่ง…" : kind === "clip" ? "กำลังอัปโหลด… (คลิปใหญ่อาจใช้เวลาสักครู่)" : "กำลังย่อรูปและอัปโหลด…");
   const d = document.getElementById("dlg");
-  try { if (kind === "text") await aiqSubmitText(val); else await aiqSubmitClip(val); }
+  try { if (kind === "text") await aiqSubmitText(val); else if (kind === "clip") await aiqSubmitClip(val); else await aiqSubmitPhoto(kind, val); }
   catch (e) {
     const c = (e && e.code) || "failed";
     dlg(`<h3 style="margin-top:0">ส่งไม่สำเร็จ</h3><p style="line-height:1.6;margin:0 0 12px">${esc(AIQ_ERR[c] || AIQ_ERR.failed)}</p><div class="acts">${c === "sign_in" ? `<button class="btn primary" id="aiq-acct" style="--c:var(--accent)">ไปหน้าบัญชี</button>` : ""}<button class="btn" id="aiq-x">ปิด</button></div>`);
@@ -361,4 +393,54 @@ document.addEventListener("click", async e => {
   }
   const del = e.target.closest && e.target.closest("[data-aiqdel]");
   if (del) { del.disabled = true; try { await aiqDelete(del.dataset.aiqdel); } catch (err) { } aiqRefresh(); }
+});
+/* ----- ผลจากรูป: เมนู / ตั๋ว / ป้าย ----- */
+const aiqJob = id => (AIQ_JOBS || []).find(x => x.id === id);
+function aiqMenuHTML(j) {
+  const it = ((j.result && j.result.items) || []).filter(x => x && (x.zh || x.th)).slice(0, 60);
+  if (!it.length) return `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบรายการอาหาร</p>`;
+  return it.map((x, i) => {
+    const meat = (Array.isArray(x.meat) ? x.meat : []).map(m => MEAT[m]).filter(Boolean).join(" · ");
+    const sp = Math.max(0, Math.min(3, +x.spicy || 0));
+    return `<div class="aiq-pl"><span><b>${esc(x.th || x.en || x.zh)}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${x.th && x.en ? " · " + esc(x.en) : ""}</span>${x.desc || meat ? `<br><span style="font-size:12.5px">${esc(x.desc || "")}${x.desc && meat ? " · " : ""}${meat ? "มี " + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
+  }).join("") + `<p class="aiq-warn" style="margin:6px 0 0">AI ประเมินจากสูตรทั่วไป ถามร้านก่อนถ้าแพ้อาหาร/ไม่ทานหมู-เนื้อ (ใช้ประโยคในหน้า "พูดจีน")</p>`;
+}
+const TK_TYPE = { flight: "✈️ เที่ยวบิน", train: "🚄 รถไฟ", hotel: "🏨 ที่พัก", attraction: "🎟️ บัตรเข้าชม", other: "🎫 การจอง" };
+function aiqTicketHTML(j) {
+  const r = j.result || {};
+  if (!r.type && !r.date && !r.number && !r.place_zh) return `<p class="mut" style="margin:4px 0 0;font-size:13px">อ่านรายละเอียดไม่ได้</p>`;
+  const row = (k, v) => v ? `<div class="tk-r"><span class="mut">${k}</span><span>${esc(v)}</span></div>` : "";
+  return `<div class="tk-box"><b>${TK_TYPE[r.type] || TK_TYPE.other}${r.number ? " " + esc(r.number) : ""}</b>
+    ${row("วันที่", [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" "))}${row("ถึง/สิ้นสุด", [r.end_date ? dmyOf(r.end_date) : "", r.end_time].filter(Boolean).join(" "))}
+    ${row("จาก → ถึง", r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "")}${row("ที่", r.place_zh)}${row("ที่อยู่", r.address_zh)}${row("ที่นั่ง", r.seat)}${row("รหัสจอง", r.ref)}${row("หมายเหตุ", r.note_th)}
+    <button class="btn sm primary" data-tkai="${esc(j.id)}" style="--c:var(--accent);margin-top:6px">+ เพิ่มเข้าทริป</button></div>`;
+}
+function aiqSignHTML(j) {
+  const r = j.result || {}, tx = (Array.isArray(r.texts) ? r.texts : []).slice(0, 8);
+  return `${r.th ? `<p style="margin:4px 0 2px;font-size:14px"><b>แปล:</b> ${esc(r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">${tx.map(esc).join(" · ")}</p>` : ""}`;
+}
+/* เพิ่มตั๋วเข้าทริป: เที่ยวบิน → รายการเที่ยวบิน (+สนามบินในวันบิน) อื่นๆ → รายการจอง */
+function aiqAddTicket(r) {
+  const when = [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" ");
+  if (r.type === "flight" && (r.number || r.from)) {
+    const n = { no: String(r.number || "").replace(/\s+/g, "").toUpperCase(), date: r.date || "", from: String(r.from || "").toUpperCase().slice(0, 3), to: String(r.to || "").toUpperCase().slice(0, 3), dep: r.time || "", arr: r.end_time || "", seat: r.seat || "", pnr: r.ref || "" };
+    const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
+    if (old) Object.keys(n).forEach(k => { if (n[k]) old[k] = n[k]; }); else S.flights.push(n);
+    const added = typeof addFlightsToDays === "function" && /^[A-Z]{3}$/.test(n.from) && /^[A-Z]{3}$/.test(n.to) ? addFlightsToDays([n]) : 0;
+    return "เพิ่มเที่ยวบิน " + (n.no || "") + " แล้ว" + (added ? " และใส่สนามบินลงวันบิน" : "");
+  }
+  const t = [TK_TYPE[r.type] || TK_TYPE.other, r.number, r.place_zh, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : "", r.end_date ? "ถึง " + dmyOf(r.end_date) : ""].filter(Boolean).join(" · ");
+  S.bookings.push({ d: when, t });
+  return "เพิ่มในรายการจองแล้ว (แท็บกระเป๋า)";
+}
+document.addEventListener("click", e => {
+  const m = e.target.closest && e.target.closest("[data-mnshow]");
+  if (m) {
+    const [id, i] = m.dataset.mnshow.split("|"), j = aiqJob(id), x = j && j.result && j.result.items && j.result.items[+i]; if (!x) return;
+    dlg(`<div class="mn-big"><div class="mn-zh">我要这个：</div><div class="mn-dish">${esc(x.zh)}</div><div class="mut">${esc(x.py || "")}</div><div style="margin-top:10px;font-size:14px">ขอสั่งอันนี้: ${esc(x.th || x.en || "")}</div></div><div class="acts" style="margin-top:12px"><button class="btn" id="mn-x">ปิด</button></div>`);
+    document.getElementById("mn-x").onclick = () => document.getElementById("dlg").close();
+    return;
+  }
+  const k = e.target.closest && e.target.closest("[data-tkai]");
+  if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const msg = aiqAddTicket(j.result); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
 });
