@@ -20,3 +20,4 @@ function renderAcct() {
 /* acct.js / calendar.js โหลดหลัง app.js (ที่วาดหน้าครั้งแรกไปแล้ว) จึงวาดหน้าบัญชีและปฏิทินครั้งแรกที่นี่ */
 try { renderAcct(); renderCal(); } catch (e) { console.warn("acct/cal", e); }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sn]"); if (b) show(b.dataset.sn); });   // แถบหมวดในแท็บทริป
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dback]"); if (!b) return; const f = DLG_BACK; DLG_BACK = null; if (f) f(); else document.getElementById("dlg").close(); });   // ปุ่ม ← ย้อนกลับ

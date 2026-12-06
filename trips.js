@@ -111,7 +111,7 @@ function tripForm(id) {
   const today = isoOf(new Date());
   dlg(`<h3 style="margin-top:0">${t ? "แก้ไขทริป" : "สร้างทริปใหม่"}</h3>
     <label class="flab">ชื่อทริป</label><input class="fld" id="t-n" value="${esc(t ? t.name : "")}" placeholder="เช่น ปักกิ่ง 5 วัน">
-    <label class="flab">วันเริ่มเดินทาง</label><input class="fld" id="t-s" type="date" value="${esc(t ? t.start : today)}">
+    <label class="flab">วันเริ่มเดินทาง</label>${dateInputHTML("t-s", t ? t.start : today, "วันเริ่มเดินทาง")}
     ${t ? "" : `<label class="flab">จำนวนวัน</label><input class="fld" id="t-d" type="number" inputmode="numeric" min="1" max="30" value="5">`}
     ${t.cities && t.cities.length > 1 ? `<label class="flab">เมือง (หลายเมือง)</label><p class="mut" style="margin:0 0 10px;font-size:14px">${esc(t.cities.map(c => cityName(c.city) + " " + c.days + " วัน").join(" → "))}<br>เมืองของแต่ละวันตั้งตอนสร้างทริป หากต้องการเปลี่ยน ให้สร้างทริปใหม่</p>` : `<label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${cityOf(t) === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>`}
     <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:#B8261D">ลบทริปนี้</button>` : ""}</div>`);
@@ -124,9 +124,9 @@ function tripForm(id) {
     save(); $("#dlg").close(); renderAll(); renderTrips(); toast("ลบทริปแล้ว");
   };
   $("#t-ok").onclick = () => {
-    const name = $("#t-n").value.trim(), start = $("#t-s").value, city = $("#t-c") ? $("#t-c").value : t.city;
+    const name = $("#t-n").value.trim(), start = dmyToISO($("#t-s").value), city = $("#t-c") ? $("#t-c").value : t.city;
     if (!name) return toast("ใส่ชื่อทริป");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return toast("เลือกวันเริ่มเดินทาง");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return toast("ใส่วันเริ่มเดินทางเป็น วว/ดด/ปปปป");
     if (t) {
       t.name = name; t.start = start; t.city = city; if (!(t.cities && t.cities.length > 1)) { t.cities = [{ city, days: t.data.days.length }]; t.data.days.forEach(d => { delete d.city; }); }
       t.data.days.forEach((d, i) => Object.assign(d, dayLabels(start, i)));

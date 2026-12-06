@@ -151,7 +151,7 @@ function stopHTML(p, prev, i, total, isExtra) {
 let SHEETS = [];
 const goUrl = p => p.ll ? `https://uri.amap.com/navigation?to=${p.ll[0]},${p.ll[1]},${enc(p.zh)}&mode=bus&policy=1&coordinate=gaode&callnative=1` : amapOpen(p);
 function openSheet(idx) {
-  const s = SHEETS[idx]; if (!s) return;
+  const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
   const { p, prev, i, k, isExtra } = s, it = [];
   const A = (ic, txt, href) => it.push(`<a class="sh-item" href="${esc(href)}" target="_blank" rel="noopener"><i>${ic}</i>${txt}</a>`);
   const B = (ic, txt, attr) => it.push(`<button class="sh-item" ${attr}><i>${ic}</i>${txt}</button>`);
@@ -172,7 +172,10 @@ function openSheet(idx) {
   if (k === "stop" && !isExtra) B("✏️", "แก้ไขสถานที่นี้", `data-edit="${i}"`);
   sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div><div class="sh-list">${it.join("")}</div>`);
 }
-function sheet(html) { const d = $("#dlg"); d.className = "sheet"; d.innerHTML = html; if (!d.open) d.showModal(); }
+/* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
+let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
+const backBarHTML = () => `<button class="dlg-back" data-dback="1" type="button">← ย้อนกลับ</button>`;
+function sheet(html) { const d = $("#dlg"); DLG_BACK = null; d.className = "sheet"; d.innerHTML = backBarHTML() + html; if (!d.open) d.showModal(); }
 
 function legHTML(prev, p) {
   if (p.leg === "flight") return `<li class="leg flight">✈ ${esc(p.legText || "")}</li>`;
@@ -284,7 +287,7 @@ function renderDays() {
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}<div id="wx-box">${weatherHTML(cur)}</div>${holidayDayHTML(cur)}${dayClock}${prog}</div>
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${holidayDayHTML(cur)}${dayClock}${prog}</div>
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
@@ -306,7 +309,7 @@ function renderDays() {
     dayMapUpdate(); if (cityMap) refreshOfflineBars();
   }
   const di = cur;
-  loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = weatherHTML(di); if (!wxChipsDone) { wxChipsDone = true; renderChips(); } });
+  loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = wxPill(di); if (!wxChipsDone) { wxChipsDone = true; renderChips(); } });
 }
 let WEBMAP_DEAD = false, wxChipsDone = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
 window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
@@ -437,7 +440,7 @@ function showPhrase(f) {
   if (say) say.onclick = () => { if (!hasChineseVoice()) toast(VOICE_HELP); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
 }
 
-function dlg(html) { const d = $("#dlg"); d.className = ""; d.innerHTML = html; if (!d.open) d.showModal(); }
+function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) d.showModal(); }
 
 
 function renderAll() { renderHero(); renderChips(); renderDays(); renderMetro(); renderLang(); renderNotes(); if (typeof renderAcct === "function") { renderAcct(); renderCal(); } }
@@ -516,7 +519,7 @@ document.addEventListener("click", e => {
   }
   const t = e.target.closest("button,a"); if (!t) return;
   if (t.dataset.sheet !== undefined) return openSheet(+t.dataset.sheet);
-  if (t.closest("dialog.sheet")) $("#dlg").close();   // เลือกเมนูแล้วปิดแผ่นก่อน (การกระทำถัดไปอาจเปิดหน้าต่างใหม่)
+  if (t.closest("dialog.sheet")) { if (LAST_SHEET >= 0 && (t.dataset.edit !== undefined || t.dataset.near !== undefined || t.dataset.ask)) { const li = LAST_SHEET; DLG_NEXT = () => openSheet(li); } $("#dlg").close(); }   // เลือกเมนูแล้วปิดแผ่นก่อน (การกระทำถัดไปอาจเปิดหน้าต่างใหม่)
   if (t.dataset.step !== undefined) return flyToStep(+t.dataset.step);
   if (t.dataset.addday !== undefined) return;   // จัดการใน trips.js
   if (t.dataset.jump) { const el = document.getElementById("stop-" + t.dataset.jump); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); } return; }

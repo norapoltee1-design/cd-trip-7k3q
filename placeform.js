@@ -21,8 +21,11 @@ function placeForm(idx, draft) {
   const day = S.days[cur], editing = idx != null && idx >= 0, base = editing ? day.points[idx] : {};
   const v = Object.assign({ name: base.name || "", zh: base.zh || "", en: editing ? enOf(base) : "", tag: base.tag || "see", desc: base.desc || "", ll: base.ll || null }, draft || {});
   const canPick = BM.ok() && !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
+  const fresh = !editing && !draft;
+  /* เพิ่มใหม่: ที่เที่ยวฮิตอยู่บนสุด → ค้นหา/พิมพ์ชื่อเอง (Amap หาตำแหน่งให้) → ฟอร์มละเอียดพับไว้ล่างสุด */
   dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขสถานที่" : "เพิ่มสถานที่"} · DAY ${esc(day.no)}</h3>
-    ${editing || draft ? "" : `${findBoxHTML()}<div id="fd-def">${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}<div id="sg"></div></div><div class="sg-or">หรือเพิ่มเองด้านล่าง</div>`}
+    ${fresh ? `<div id="fd-def"><div id="sg"></div>${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}</div><div class="sg-or">หรือค้นหา / พิมพ์ชื่อสถานที่เอง</div>${findBoxHTML()}<div id="nm-quick" class="nm-quick hide"></div>` : ""}
+    ${fresh ? `<details class="pf-more"><summary>เพิ่มเองแบบละเอียด (ลิงก์ / พิกัด / ปักหมุด)</summary>` : ""}
     <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
     <label class="flab">ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="เช่น 宽窄巷子">
     <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Didi/Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="เช่น Kuanzhai Alley" autocapitalize="words" autocomplete="off">
@@ -32,7 +35,14 @@ function placeForm(idx, draft) {
     <input class="fld" id="f-ll" value="${esc(fmtLL(v.ll))}" placeholder="วางลิงก์หรือพิกัดที่นี่ (ไม่ใส่ก็ได้)" autocomplete="off">
     <div class="acts" style="margin-bottom:6px">${canPick ? `<button class="btn sm" id="f-pick">📍 ปักหมุดบนแผนที่</button>` : `<span class="mut">วันนี้ไม่มีแผนที่ถนนให้ปักหมุด ใช้การวางลิงก์/พิกัดแทน</span>`}</div>
     <p class="mut" style="margin:0 0 10px;font-size:12px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อจีน</p>
-    <div class="acts"><button class="btn primary" id="f-ok" style="--c:var(--accent)">${editing ? "บันทึก" : "เพิ่มเข้าแผน"}</button><button class="btn" id="f-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="f-del" style="color:#B8261D">ลบสถานที่นี้</button>` : ""}</div>`);
+    <div class="acts"><button class="btn primary" id="f-ok" style="--c:var(--accent)">${editing ? "บันทึก" : "เพิ่มเข้าแผน"}</button><button class="btn" id="f-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="f-del" style="color:#B8261D">ลบสถานที่นี้</button>` : ""}</div>${fresh ? "</details>" : ""}`);
+  /* พิมพ์ชื่อแล้วเพิ่มได้เลยโดยไม่ต้องมีพิกัด: ปุ่มพาไปเลยให้ Amap ค้นชื่อและหาตำแหน่งเอง */
+  { const fq = $("#fd-q"), nq = $("#nm-quick");
+    if (fq && nq) {
+      const upd = () => { const q = fq.value.trim(); nq.classList.toggle("hide", !q); if (q) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน Amap</a></div><p class="mut" style="font-size:12px;margin:4px 0 0">ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า</p>`; };
+      fq.addEventListener("input", upd);
+      nq.onclick = e => { if (!e.target.closest("#nm-add")) return; const q = fq.value.trim(); if (!q) return; day.points.push({ tag: "see", name: q, zh: q, en: "", desc: "" }); save(); renderDays(); renderHero(); toast("เพิ่ม " + q + " แล้ว (Amap จะหาตำแหน่งตอนกดนำทาง)"); fq.value = ""; upd(); };
+    } }
   if (!editing && !draft) { sgCity = null; sgTag = "all"; renderSg(); }   // เริ่มที่เมืองของทริปทุกครั้ง
   if (!editing && !draft) bindFindBox(
     x => {   // แตะผลค้นหา = เติมฟอร์มให้ตรวจก่อน

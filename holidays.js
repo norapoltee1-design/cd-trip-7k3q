@@ -139,16 +139,16 @@ function recommendCities(a, b) {
 function recommendDialog() {
   const a0 = typeof tripISO === "function" ? tripISO(0) : "2027-01-01", b0 = typeof tripISO === "function" ? tripISO(S.days.length - 1) : a0;
   dlg(`<h3 style="margin-top:0">🧭 ไปช่วงไหน ควรไปเมืองไหน</h3>
-    <div class="row2"><div><label class="lbl" for="rc-a">วันไป</label><input class="fld" id="rc-a" type="date" value="${a0}"></div><div><label class="lbl" for="rc-b">วันกลับ</label><input class="fld" id="rc-b" type="date" value="${b0}"></div></div>
+    <div class="row2"><div><label class="lbl" for="rc-a">วันไป</label>${dateInputHTML("rc-a", a0, "วันไป")}</div><div><label class="lbl" for="rc-b">วันกลับ</label>${dateInputHTML("rc-b", b0, "วันกลับ")}</div></div>
     <div id="rc-out"></div>
     <p class="mut" style="font-size:12px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุดจีนที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
     <div class="acts"><button class="btn" id="rc-x">ปิด</button></div>`);
   const draw = () => {
-    const a = $("#rc-a").value, b = $("#rc-b").value; if (!a || !b) return;
+    const a = dmyToISO($("#rc-a").value), b = dmyToISO($("#rc-b").value); if (!a || !b) return;
     const L = recommendCities(a, b), top = L[0].score;
     $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุดจีน ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:12.5px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("");
   };
-  $("#rc-a").onchange = $("#rc-b").onchange = draw; draw();
+  $("#rc-a").oninput = $("#rc-b").oninput = draw; draw();
   $("#rc-x").onclick = () => $("#dlg").close();
 }
 
@@ -167,7 +167,7 @@ function holidayCardHTML() {
     <p class="mut" style="font-size:12.5px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากนี้เล็กน้อย ตรวจกับประกาศ ครม. อีกครั้ง</p>
     <h3>⭐ วันหยุดประจำปีของฉัน</h3>
     ${mine.length ? mine.map((h, i) => `<div class="hol-row"><b>${esc(h.date ? thaiDate(h.date) : thaiDate("2027-" + h.md))}${h.date ? "" : " (ทุกปี)"}</b><div>${esc(h.name)} <button class="btn sm ghost" data-hdel="${i}" aria-label="ลบ">✕</button></div></div>`).join("") : `<p class="mut" style="margin:0 0 8px">เพิ่มวันสำคัญของคุณ เช่น วันเกิด วันครบรอบ วันลาพักร้อนประจำปี</p>`}
-    <div class="row2" style="margin-top:8px"><input class="fld" id="mh-d" type="date" aria-label="วันที่"><input class="fld" id="mh-n" maxlength="40" placeholder="ชื่อวัน เช่น วันเกิดแม่"></div>
+    <div class="row2" style="margin-top:8px">${dateInputHTML("mh-d", "", "วันที่")}<input class="fld" id="mh-n" maxlength="40" placeholder="ชื่อวัน เช่น วันเกิดแม่"></div>
     <label class="chk" style="border:0;min-height:0;padding:2px 0 8px"><input type="checkbox" id="mh-y" checked><span>ซ้ำทุกปี</span></label>
     <button class="btn" id="mh-add">+ เพิ่มวันหยุดของฉัน</button>
     <h3>ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
@@ -182,7 +182,7 @@ function bindHolidayCard() {
   const g = id => document.getElementById(id);
   if (g("hol-rec")) g("hol-rec").onclick = recommendDialog;
   if (g("mh-add")) g("mh-add").onclick = () => {
-    const d = g("mh-d").value, n = g("mh-n").value.trim(); if (!d || !n) return toast("เลือกวันที่และใส่ชื่อ");
+    const d = dmyToISO(g("mh-d").value), n = g("mh-n").value.trim(); if (!d || !n) return toast("ใส่วันที่ (วว/ดด/ปปปป) และชื่อ");
     ALL.myHol = myHols(); ALL.myHol.push(g("mh-y").checked ? { md: d.slice(5), name: n } : { date: d, name: n });
     save(); renderCal(); if (typeof renderDays === "function") try { renderDays(); } catch (e) { }
   };
