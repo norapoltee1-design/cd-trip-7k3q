@@ -145,7 +145,7 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
-  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div>${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}<p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="top-row"><span class="name">${esc(p.name)}</span>${tag}</div><div class="cn">${esc(p.zh)}</div>${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${isExtra ? "" : timeChipHTML(p, p._t, i)}<p class="desc">${esc(p.desc || "")}</p>${metro}${acts ? `<div class="acts">${acts}</div>` : ""}${more ? `<div class="more">${more}</div>` : ""}${ed}</div></li>`;
 }
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
@@ -219,7 +219,8 @@ function mapOverlayHTML(seq) {
   const steps = pts.map((p, i) => {
     const nx = pts[i + 1], e = nx ? legEstimate(p, nx) : null;
     const lab = p.kind === "hotel" ? `<span class="tl-n h">H</span>` : p.kind === "air" ? `<span class="tl-n a">${esc(p.code)}</span>` : `<span class="tl-n">${p.no}</span>`;
-    return `<button class="step" data-step="${i}">${lab}<span class="st-b"><span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ " + esc(String(nx.legText || "บิน").split(" · ")[0]) : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
+    const tm = p._t ? (p.kind === "hotel" && p._t.dep != null ? "ออก " + hhmm(p._t.dep) : p._t.arr != null ? hhmm(p._t.arr) : p._t.dep != null ? hhmm(p._t.dep) : "") : "";
+    return `<button class="step" data-step="${i}">${lab}<span class="st-b">${tm ? `<span class="st-tm">🕘 ${tm}</span>` : ""}<span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ " + esc(String(nx.legText || "บิน").split(" · ")[0]) : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
   }).join("");
   const stat = s.flights
     ? `<b>✈ ${s.flights} เที่ยวบิน</b><i>·</i><b>~${(Math.round(s.fk / 10) * 10).toLocaleString("en-US")} กม.</b>${s.stops.length ? `<i>·</i>${s.stops.length} จุด` : ""}`
@@ -250,6 +251,7 @@ let PLAN = [];
 function renderDays() {
   PLAN = []; SHEETS = [];
   const day = S.days[cur], seq = sequence(day);
+  const TL = dayTimeline(day, cur); seq.forEach((p, i) => { p._t = TL[i]; });   // เวลาถึง/ออกของแต่ละจุด
   const withLl = seq.filter(p => p.ll);
   const allLink = withLl.length ? "https://uri.amap.com/marker?markers=" + withLl.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode&callnative=1" : "";
   let items = "";
@@ -271,12 +273,18 @@ function renderDays() {
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
   const mapNote = cityMap || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (วันนี้มีจุดนอกเขตแผนที่ออฟไลน์${ci ? "ของ" + ci.th : ""}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
+  // สรุปเวลาทั้งวัน: เริ่ม -> จบ + คำเตือน
+  const tFirst = TL.find(r => r.dep != null || r.arr != null), tLast = [...TL].reverse().find(r => r.arr != null || r.dep != null);
+  const tWarn = TL.filter(r => r.warn || r.late).length, tEnd = tLast ? tLast.arr ?? tLast.dep : null;
+  const lateEnd = tEnd != null && tEnd > 23 * 60 && !fly;
+  const dcNote = tWarn ? `<span class="dc-w">⚠️ ${tWarn} จุดต้องดูเวลา</span>` : lateEnd ? `<span class="dc-w">แผนแน่น จบดึก ลดเวลาบางจุดหรือย้ายไปวันอื่น</span>` : `<span class="mut">แตะเพื่อปรับเวลาเริ่ม · แตะเวลาที่การ์ดเพื่อปรับเวลาอยู่</span>`;
+  const dayClock = seq.length && tFirst ? `<button class="dayclock" data-tstart="1"><span>🕘 เริ่ม <b>${hhmm(tFirst.dep ?? tFirst.arr)}</b> → จบ ~<b>${hhmm(tEnd)}</b></span>${dcNote}</button>` : "";
   const tickable = day.points.filter(p => !p.kind || p.kind === "stop");   // สนามบิน/ที่พักติ๊กไม่ได้ ไม่นับ
   const stopsAll = tickable.length, doneN = tickable.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${prog}</div>
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)}</h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${dayClock}${prog}</div>
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:12px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
@@ -503,6 +511,8 @@ document.addEventListener("click", e => {
   if (t.dataset.copy) return copy(t.dataset.copy);
   if (t.dataset.show) { const h = showCards()[+t.dataset.show]; if (h) showPhrase({ zh: h.zh, py: "", th: h.n + " · กรุณาพาไปที่นี่" }); return; }
   if (t.dataset.shdel) { S.shows.splice(+t.dataset.shdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.stay !== undefined) return stayDialog(+t.dataset.stay);
+  if (t.dataset.tstart !== undefined) return startTimeDialog();
   if (t.dataset.near !== undefined) {   // ที่เที่ยวใกล้ๆ: แทรกหลังจุดนี้ (ที่พักต้นวัน = แทรกต้นวัน, ท้ายวัน = ต่อท้าย)
     const s = SHEETS[+t.dataset.near]; if (!s) return;
     const at = s.k === "stop" ? s.i + 1 : s.prev ? S.days[cur].points.length : 0;
