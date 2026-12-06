@@ -471,3 +471,16 @@ dialog#dlg:not(.sheet) #ay-y{min-height:44px}
 .ai-tags button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .ai-day{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.ai-line{font-size:13px;margin-top:3px;line-height:1.5}
 .nv-row{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.nv-row .btn{align-self:flex-start;margin-top:4px}
+
+/* ===== การ์ดสถานที่แบบย่อ + แถววิธีเดินทาง ===== */
+.stop .name-tog{display:flex;align-items:center;gap:6px;width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.stop .name-tog .name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stop .tog-i{margin-left:auto;color:var(--muted);font-size:13px;padding-left:6px}
+.stop .cn{font-size:13px;margin-top:0}
+.stop .acts{margin-top:8px}.stop .go{min-height:38px;padding:0 16px;font-size:14px}.stop .more-btn{min-height:38px;min-width:44px;padding:0 10px}
+.stop .stop-more{margin-top:6px}
+.leg-btn{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.leg-btn .lg-i{font-size:16px}.leg-btn .lg-t{flex:1;min-width:0;line-height:1.4}.leg-btn .lg-e{color:var(--accent);font-size:12px;white-space:nowrap}
+.leg-opt{display:flex;flex-direction:column;gap:2px;width:100%;margin:0 0 8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.leg-opt.on{border-color:var(--accent);background:var(--accent-2)}.lo-h{font-weight:500}.lo-t{font-size:13px;color:var(--muted)}.lo-d{margin-top:4px;font-size:13.5px}
+.mt-step{margin:3px 0;line-height:1.6}.mt-step .lchip{display:inline-block;min-width:22px;padding:0 6px;border-radius:6px;color:#fff;font-size:12px;font-weight:600;text-align:center}

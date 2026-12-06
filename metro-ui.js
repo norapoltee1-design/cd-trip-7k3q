@@ -380,12 +380,23 @@ function makeMT(CITY) {
     if (n.d > 2) return `<div class="metro-line"><span class="mdot"></span><span>สถานีรถไฟฟ้าใกล้สุดอยู่ไกล (${esc(n.s.e || n.s.z)} ${d}) ใช้แท็กซี่จะสะดวกกว่า</span></div>`;
     return `<div class="metro-line"><span class="mdot"></span><span>🚇 ใกล้สุด <b>${esc(n.s.z)}</b> ${esc(n.s.e || "")} ${n.s.l.map(lchip).join(" ")} ห่าง ${d} <span class="status unknown">ระยะเส้นตรง ไม่รวมทางออก</span></span></div>`;
   }
-  return { render, planTo, hintHTML, nearest, city: CITY };
+  /* แผนรถไฟฟ้าระหว่างสองสถานที่ (ไม่แตะหน้ารถไฟฟ้า) ใช้กับแถววิธีเดินทางในแผนรายวัน */
+  function planBetween(pa, pb) {
+    const sa = A, sb = B; let r = null;
+    A = { p: pa }; B = { p: pb };
+    try { r = makePlan(); } finally { A = sa; B = sb; }
+    if (!r) return null;
+    const pack = b => ({ min: b.tot, wa: b.wa, wb: b.wb, fromP: st[b.a.i].p, toP: st[b.b.i].p,
+      legs: b.r.legs.map(g => ({ id: lines[g.l].id, name: lname(g.l), c: lines[g.l].c, from: st[g.stops[0]].z, fromE: st[g.stops[0]].e || "", to: st[g.stops[g.stops.length - 1]].z, toE: st[g.stops[g.stops.length - 1]].e || "", n: g.stops.length - 1, path: g.stops.map(s => st[s].p) })) });
+    if (r.walkOnly != null) return { walkOnly: r.walkOnly, alt: r.alt ? pack(r.alt) : null };
+    return pack(r);
+  }
+  return { render, planTo, hintHTML, nearest, planBetween, city: CITY };
 }
 /* ตัวรถไฟฟ้าของเมืองในทริปที่เปิดอยู่ (สร้างใหม่เมื่อเปลี่ยนเมือง) */
 let _mt = null;
 const MT_NONE = {
-  city: null, hintHTML: () => "", nearest: () => null,
+  city: null, hintHTML: () => "", nearest: () => null, planBetween: () => null,
   planTo: () => toast("ทริปนี้ยังไม่มีข้อมูลรถไฟฟ้า"),
   render: () => { document.getElementById("v-metro").innerHTML = `<div class="card"><div class="panel"><h3>ยังไม่มีข้อมูลรถไฟฟ้าของเมืองนี้</h3><p class="mut" style="margin:0">ตอนนี้มีแผนที่ถนนออฟไลน์และรถไฟฟ้าของ ${esc(cityNames())} ถ้าทริปนี้ไปเมืองเหล่านี้ ให้แก้เมืองของทริปที่ "☰ ทริปทั้งหมด" แล้วกด "แก้ไข"</p></div></div>`; }
 };
