@@ -587,3 +587,9 @@ span.tmini{cursor:default}
 
 .tkv-shot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px;text-align:center}.tkv-shot .mut{font-size:12px;line-height:1.45}.tkv-shot label{cursor:pointer}
 .tkv-lab{font-size:12.5px;font-weight:600;margin:8px 0 2px}
+.addday{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.addday-row{display:flex;gap:3px}.addday-more{min-width:30px;padding:0 6px}
+.addday-why{font-size:10.5px;color:var(--muted);max-width:120px;text-align:right;line-height:1.3}
+.daypick{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;padding:6px;border-radius:12px;background:var(--surface)}
+.dp-b{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.dp-b span{font-size:11.5px;color:var(--muted)}.dp-b.on{border-color:var(--accent)}

@@ -122,7 +122,7 @@ function bindAI() {
   g("tk-find").onclick = () => {
     const txt = g("tk-t").value.trim(); if (!txt) return toast("วางข้อความรีวิวก่อน");
     const list = findPlacesInText(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
-    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:12.5px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span><button class="btn sm" data-tkadd="${i}">+ เพิ่มเข้า DAY ${esc(S.days[cur].no)}</button></div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
+    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:12.5px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
     g("tk-out").querySelectorAll("[data-tkadd]").forEach(b => b.onclick = () => { const x = list[+b.dataset.tkadd]; S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined }); save(); renderDays(); renderHero(); b.disabled = true; b.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + String(x.name).split(" (")[0] + " แล้ว"); });
   };
 }
@@ -343,12 +343,12 @@ async function aiqDelete(id) { const tok = await aiqToken(); await sb("/rest/v1/
 /* หาสถานที่ที่แอปรู้จักจากชื่อจีน (ใช้ข้อมูลและพิกัดของแอป) */
 function knownSpot(zh) {
   if (!zh) return null;
-  for (const c of Object.keys(SUGGEST)) { const s = SUGGEST[c].find(x => x.zh === zh); if (s) return { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s) }; }
+  for (const c of Object.keys(SUGGEST)) { const s = SUGGEST[c].find(x => x.zh === zh); if (s) return { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s), city: c }; }
   return findPlacesInText(zh).find(s => s.zh === zh) || null;
 }
 const aiqPlaces = j => ((j.result && j.result.places) || []).filter((x, i, all) => x && x.zh && all.findIndex(y => y && y.zh === x.zh) === i).slice(0, 30).map(x => {
   const k = knownSpot(x.known) || knownSpot(x.zh);
-  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
+  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
 });
 function aiqJobsHTML(jobs) {
   if (!jobs.length) return `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
@@ -356,7 +356,7 @@ function aiqJobsHTML(jobs) {
   return jobs.map(j => {
     const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
     const pl = j.status === "done" ? aiqPlaces(j) : [];
-    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
     return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
   }).join("");
 }
@@ -505,7 +505,7 @@ addEventListener("load", () => {
    วิธีอ่านไปพร้อมดู: เห็นชื่อร้าน/ป้ายในคลิป → แคปหน้าจอ → กด "ส่งภาพแคป" ใต้คลิป → AI อ่านแล้วขึ้นสถานที่ใต้คลิปเลย */
 let TKV = null;   // { jobId, url, id, shots: [jobId ของภาพแคป] }
 const tkId = u => { const m = String(u || "").match(/\/video\/(\d{6,})/) || String(u || "").match(/\/player\/v1\/(\d{6,})/); return m ? m[1] : null; };
-const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("");
+const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("");
 const tkvWait = t => `<div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${t}</span></div>`;
 function tkViewer(url, jobId) {
   TKV = { jobId, url, id: tkId(url), shots: [] };
@@ -549,4 +549,71 @@ function tkvRender() {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-tkv]"); if (!b) return;
   const i = b.dataset.tkv.indexOf("|"); tkViewer(b.dataset.tkv.slice(i + 1), b.dataset.tkv.slice(0, i));
+});
+/* ----- เพิ่มสถานที่จากผล AI: แนะนำวันที่เหมาะสุดให้เลย + ปุ่ม ▾ เลือกวันอื่น -----
+   เทียบระยะจากที่ใหม่ไปถึงสถานที่/ที่พักเดิมของแต่ละวัน วันที่ใกล้สุดคือวันที่แนะนำ
+   ถ้าที่ใหม่ไม่มีพิกัด: เลือกวันในเมืองเดียวกันที่มีที่เที่ยวน้อยสุด แล้วแทรกในตำแหน่งที่อ้อมน้อยสุดของวันนั้น */
+const PICKS = new Map();
+function dayFit(p) {
+  return S.days.map((d, di) => {
+    const pts = [d.start, ...d.points, d.end].filter(x => x && x.ll && x.kind !== "air");
+    let best = null;
+    if (p.ll) pts.forEach(x => { const k = km(p.ll, x.ll); if (!best || k < best.km) best = { km: k, near: x }; });
+    return { di, km: best ? best.km : null, near: best ? best.near : null, city: dayCity(di), n: d.points.filter(x => !x.kind || x.kind === "stop").length };
+  });
+}
+function suggestDay(p) {
+  const f = dayFit(p), close = f.filter(x => x.km != null && x.km < 25).sort((a, b) => a.km - b.km);
+  const near = close.length ? close.filter(x => x.km <= close[0].km + 0.5).sort((a, b) => a.n - b.n || a.km - b.km)[0] : null;   // ใกล้พอๆ กัน → เลือกวันที่ว่างกว่า
+  if (near) return { di: near.di, why: `ใกล้ ${aiName(near.near)} ${fmtKm(near.km)}` };
+  const same = p.city ? f.filter(x => x.city === p.city).sort((a, b) => a.n - b.n)[0] : null;
+  if (same) return { di: same.di, why: `วันใน${(CITIES[p.city] || {}).th || "เมืองนี้"} ที่ยังว่างสุด` };
+  if (p.city && CITIES[p.city]) return { di: cur, why: `ทริปนี้ไม่มีวันใน${CITIES[p.city].th}` };
+  return { di: cur, why: "" };
+}
+/* แทรกในลำดับที่ทำให้ระยะทางทั้งวันเพิ่มน้อยที่สุด (ไม่มีพิกัด = ต่อท้าย) */
+function bestSlot(day, ll) {
+  const pts = day.points; if (!ll) return pts.length;
+  const at = i => i < 0 ? day.start && day.start.ll : i >= pts.length ? day.end && day.end.ll : pts[i].ll;
+  let bi = pts.length, bc = Infinity;
+  for (let i = 0; i <= pts.length; i++) {
+    if (pts[i - 1] && pts[i - 1].kind === "air" && i < pts.length) continue;   // ไม่แทรกหลังสนามบินขาออก
+    const a = at(i - 1), b = at(i), c = (a ? km(a, ll) : 0) + (b ? km(ll, b) : 0) - (a && b ? km(a, b) : 0);
+    if (c <= bc) { bc = c; bi = i; }
+  }
+  return bi;
+}
+function addPlaceToDay(p, di) {
+  const day = S.days[di]; if (!day) return;
+  const i = bestSlot(day, p.ll);
+  day.points.splice(i, 0, { tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined });
+  save(); renderDays(); renderHero();
+  toast(`เพิ่ม ${aiName(p)} ไว้ DAY ${day.no} ลำดับที่ ${day.points.slice(0, i + 1).filter(x => !x.kind || x.kind === "stop").length}`);
+}
+function addDayHTML(p, key) {
+  PICKS.set(key, p);
+  const s = suggestDay(p);
+  return `<span class="addday"><span class="addday-row"><button class="btn sm primary" style="--c:var(--accent)" data-addto="${esc(key)}|${s.di}">+ DAY ${esc(S.days[s.di].no)}</button><button class="btn sm addday-more" data-addpick="${esc(key)}" aria-label="เลือกวันอื่น" aria-expanded="false">▾</button></span>${s.why ? `<span class="addday-why">${esc(s.why)}</span>` : ""}</span>`;
+}
+function dayPickHTML(key) {
+  const p = PICKS.get(key); if (!p) return "";
+  const s = suggestDay(p);
+  return `<div class="daypick">${dayFit(p).map(f => {
+    const d = S.days[f.di], info = f.km != null ? `ใกล้สุด ${fmtKm(f.km)} จาก ${aiName(f.near)}` : (CITIES[f.city] || {}).th || "";
+    return `<button class="dp-b ${f.di === s.di ? "on" : ""}" data-addto="${esc(key)}|${f.di}"><b>DAY ${esc(d.no)}</b> ${esc(d.title || "")}${f.di === s.di ? " ⭐ แนะนำ" : ""}<span>${esc(info)} · ${f.n} ที่</span></button>`;
+  }).join("")}</div>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-addto],[data-addpick]"); if (!t) return;
+  if (t.dataset.addpick) {
+    const row = t.closest(".aiq-pl, .nv-row"), open = row && row.nextElementSibling && row.nextElementSibling.classList.contains("daypick");
+    document.querySelectorAll(".daypick").forEach(x => x.remove()); document.querySelectorAll("[data-addpick]").forEach(x => x.setAttribute("aria-expanded", "false"));
+    if (row && !open) { row.insertAdjacentHTML("afterend", dayPickHTML(t.dataset.addpick)); t.setAttribute("aria-expanded", "true"); }
+    return;
+  }
+  const k = t.dataset.addto, i = k.lastIndexOf("|"), key = k.slice(0, i), di = +k.slice(i + 1), p = PICKS.get(key); if (!p) return;
+  addPlaceToDay(p, di);
+  const pick = t.closest(".daypick"), row = pick ? pick.previousElementSibling : t.closest(".aiq-pl, .nv-row");
+  if (pick) pick.remove();
+  const main = row && row.querySelector(".addday-row .btn.primary"); if (main) { main.disabled = true; main.textContent = "✓ DAY " + S.days[di].no; }
 });
