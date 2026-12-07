@@ -51,7 +51,7 @@ Object.assign(LANG_EN, {
   "เข้าด้วย {*}": "Signed in with {1}",
   "อีเมล": "email",
   "ที่พักแรม": "hotels",
-  "ชื่ออังกฤษ": "English name", "ตั้งเวลา": "Set time",
+  "ชื่ออังกฤษ": "English name", "ตั้งเวลา": "Set time", "หมายเหตุ": "Note", "ที่อยู่": "Address", "ที่": "At",
   "{n}. {*}": "{1}. {2}",
   "เวลาที่ {*}": "Time at {1}",
   "🕘 เวลาที่ {*}": "🕘 Time at {1}",

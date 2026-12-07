@@ -405,7 +405,7 @@ function aiqMenuHTML(j) {
   return it.map((x, i) => {
     const meat = (Array.isArray(x.meat) ? x.meat : []).map(m => MEAT[m]).filter(Boolean).map(tl).join(" · ");
     const sp = Math.max(0, Math.min(3, +x.spicy || 0));
-    return `<div class="aiq-pl"><span><b>${esc(LANG === "en" ? (x.en || x.th || x.zh) : (x.th || x.en || x.zh))}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${LANG !== "en" && x.th && x.en ? " · " + esc(x.en) : ""}</span>${(LANG !== "en" && x.desc) || meat ? `<br><span style="font-size:12.5px">${esc(LANG === "en" ? "" : (x.desc || ""))}${LANG !== "en" && x.desc && meat ? " · " : ""}${meat ? (LANG === "en" ? "Contains " : "มี ") + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
+    return `<div class="aiq-pl"><span><b>${esc(LANG === "en" ? (x.en || x.th || x.zh) : (x.th || x.en || x.zh))}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${LANG !== "en" && x.th && x.en ? " · " + esc(x.en) : ""}</span>${(LANG === "en" ? x.desc_en : x.desc) || meat ? `<br><span style="font-size:12.5px">${esc(LANG === "en" ? (x.desc_en || "") : (x.desc || ""))}${(LANG === "en" ? x.desc_en : x.desc) && meat ? " · " : ""}${meat ? (LANG === "en" ? "Contains " : "มี ") + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
   }).join("") + `<p class="aiq-warn" style="margin:6px 0 0">AI ประเมินจากสูตรทั่วไป ถามร้านก่อนถ้าแพ้อาหาร/ไม่ทานหมู-เนื้อ (ใช้ประโยคในหน้า "พูดจีน")</p>`;
 }
 const TK_TYPE = { flight: "✈️ เที่ยวบิน", train: "🚄 รถไฟ", hotel: "🏨 ที่พัก", attraction: "🎟️ บัตรเข้าชม", other: "🎫 การจอง" };
@@ -415,7 +415,7 @@ function aiqTicketHTML(j) {
   const row = (k, v) => v ? `<div class="tk-r"><span class="mut">${k}</span><span>${esc(v)}</span></div>` : "";
   return `<div class="tk-box"><b>${TK_TYPE[r.type] || TK_TYPE.other}${r.number ? " " + esc(r.number) : ""}</b>
     ${row("วันที่", [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" "))}${row("ถึง/สิ้นสุด", [r.end_date ? dmyOf(r.end_date) : "", r.end_time].filter(Boolean).join(" "))}
-    ${row("จาก → ถึง", r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "")}${row("ที่", r.place_zh)}${row("ที่อยู่", r.address_zh)}${row("ที่นั่ง", r.seat)}${row("รหัสจอง", r.ref)}${row("หมายเหตุ", r.note_th)}
+    ${row("จาก → ถึง", r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "")}${row("ที่", r.place_zh)}${row("ที่อยู่", r.address_zh)}${row("ที่นั่ง", r.seat)}${row("รหัสจอง", r.ref)}${row("หมายเหตุ", LANG === "en" && r.note_en ? r.note_en : r.note_th)}
     <button class="btn sm primary" data-tkai="${esc(j.id)}" style="--c:var(--accent);margin-top:6px">+ เพิ่มเข้าทริป</button></div>`;
 }
 /* ลิงก์ TikTok ที่ AI อ่านคำบรรยายให้: ปุ่มเปิดคลิปต้นฉบับ (ไม่ได้โหลดวิดีโอ) */
@@ -427,7 +427,7 @@ function aiqLinksHTML(j) {
 const TIKTOK_RE = /https?:\/\/(www\.|vt\.|vm\.|m\.)?tiktok\.com\/\S+/i;
 function aiqSignHTML(j) {
   const r = j.result || {}, tx = (Array.isArray(r.texts) ? r.texts : []).slice(0, 8);
-  return `${r.th ? `<p style="margin:4px 0 2px;font-size:14px"><b>แปล:</b> ${esc(r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">${tx.map(esc).join(" · ")}</p>` : ""}`;
+  return `${(LANG === "en" && r.en ? r.en : r.th) ? `<p style="margin:4px 0 2px;font-size:14px"><b>แปล:</b> ${esc(LANG === "en" && r.en ? r.en : r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">${tx.map(esc).join(" · ")}</p>` : ""}`;
 }
 /* เพิ่มตั๋วเข้าทริป: เที่ยวบิน → รายการเที่ยวบิน (+สนามบินในวันบิน) อื่นๆ → รายการจอง */
 function aiqAddTicket(r) {
