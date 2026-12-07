@@ -26,6 +26,7 @@ Object.assign(LANG_EN, {
   "ลบตัวอย่าง": "Delete sample",
   "ลบทริปตัวอย่าง? เปิดใหม่ได้จากหน้าเริ่มต้น": "Delete the sample trip? You can open it again from the start screen.",
   "ลบทริปแล้ว": "Trip deleted",
+  "ยังไม่มีเที่ยวบิน วางข้อความจากตั๋วหรือเพิ่มเองได้เลย": "No flights yet. Paste ticket text or add one yourself.", "ยังไม่มีรายการจอง": "No bookings yet",
   "ยังไม่มีทริป สร้างทริปหรือเปิดทริปตัวอย่างก่อน": "No trips yet. Create a trip or open the sample trip first.",
   "ยังไม่มีทริป": "No trips yet",
   "สร้างทริปแรกของคุณ หรือเปิดทริปตัวอย่างเพื่อดูว่าแอปช่วยวางแผนอะไรได้บ้าง": "Create your first trip, or open the sample trip to see what the app can plan for you.",

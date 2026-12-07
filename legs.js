@@ -55,7 +55,7 @@ function legInfo(a, b, force) {
     const first = pl.legs[0], last = pl.legs[pl.legs.length - 1], hops = pl.legs.reduce((s, g) => s + g.n, 0);
     const geo = [{ k: "walk", coords: [wgs(a), pl.fromP] }].concat(pl.legs.map(g => ({ k: "line", c: g.c, coords: g.path })), [{ k: "walk", coords: [pl.toP, wgs(b)] }]);
     const chip = g => `<span class="lchip" style="background:${g.c}">${esc(g.id)}</span>`;
-    const detail = pl.legs.map((g, i) => `<div class="mt-step">${chip(g)} ${i ? "ต่อสาย" : "ขึ้นที่"} <b>${esc(g.from)}</b>${g.fromE ? " " + esc(g.fromE) : ""} → ลง <b>${esc(g.to)}</b>${g.toE ? " " + esc(g.toE) : ""} <span class="mut">(${g.n} ป้าย)</span></div>`).join("") + `<div class="mut" style="font-size:12.5px">เดินไปสถานี ~${pl.wa} นาที · เดินจากสถานีถึงที่หมาย ~${pl.wb} นาที</div>`;
+    const detail = pl.legs.map((g, i) => `<div class="mt-step">${chip(g)} ${i ? "ต่อสาย" : "ขึ้นที่"} <b>${esc(g.from)}</b>${g.fromE ? " " + esc(g.fromE) : ""} → ลง <b>${esc(g.to)}</b>${g.toE ? " " + esc(g.toE) : ""} <span class="mut">(${g.n} ป้าย)</span></div>`).join("") + `<div class="mut" style="font-size:13px">เดินไปสถานี ~${pl.wa} นาที · เดินจากสถานีถึงที่หมาย ~${pl.wb} นาที</div>`;
     return { mode: "metro", km: d * 1.3, min: pl.min, icon: "🚇", text: `${first.id === last.id ? "สาย " + first.id : "สาย " + pl.legs.map(g => g.id).join(" → ")} · ${first.from} → ${last.to} (${hops} ป้าย) · ~${pl.min} นาที`, detail, geo };
   }
   // อัตโนมัติ: ใกล้ = เดิน, ไกลมาก = รถ, ที่เหลือ = รถไฟฟ้าถ้ามี ไม่งั้นแท็กซี่
@@ -86,7 +86,7 @@ function legDialog(k) {
   const amap = m => navMode(prev, p, m);
   dlg(`<h3 style="margin-top:0">ไปยังไง</h3><p class="mut" style="margin:-4px 0 10px">${nm(prev)} → <b>${nm(p)}</b> · ${fmtM(km(prev.ll, p.ll))} เส้นตรง</p>${opts}
     <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(amap("walk"))}" target="_blank" rel="noopener">🚶 Amap</a><a class="btn" href="${esc(amap("bus"))}" target="_blank" rel="noopener">🚇 Amap</a><a class="btn" href="${esc(amap("car"))}" target="_blank" rel="noopener">🚕 Amap</a></div>
-    <p class="mut" style="font-size:12px;margin:8px 0 0">เวลาเป็นค่าประมาณ รถไฟฟ้าคิดจากจำนวนป้ายและการเปลี่ยนสาย (ไม่ใช่ตารางเดินรถจริง) เส้นทาง Didi ตามถนนต้องมีเน็ต · เส้นทาง © OpenStreetMap / OSRM</p>`);
+    <p class="mut" style="font-size:13px;margin:8px 0 0">เวลาเป็นค่าประมาณ รถไฟฟ้าคิดจากจำนวนป้ายและการเปลี่ยนสาย (ไม่ใช่ตารางเดินรถจริง) เส้นทาง Didi ตามถนนต้องมีเน็ต · เส้นทาง © OpenStreetMap / OSRM</p>`);
   /* sequence() คืนสำเนา ต้องบันทึกลงข้อมูลจริงของวัน (จุดในแผน หรือที่พักท้ายวัน) */
   const day = S.days[cur], src = p.kind === "stop" ? day.points[p.no - 1] : day.end && p.zh === day.end.zh ? day.end : null;
   document.querySelectorAll("[data-lm]").forEach(b => b.onclick = () => { const m = b.dataset.lm; if (!src) return toast("ช่วงนี้ตั้งวิธีเดินทางไม่ได้"); if (m === "auto") delete src.legMode; else src.legMode = m; save(); document.getElementById("dlg").close(); const y = scrollY; renderDays(); scrollTo(0, y); toast("ตั้งวิธีเดินทางแล้ว"); });

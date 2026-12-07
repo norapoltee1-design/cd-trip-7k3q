@@ -60,9 +60,9 @@ function authDialog(mode) {
       <div class="acts" style="margin-top:10px"><button class="btn primary" id="au-ok" type="submit" style="--c:var(--accent)">${reset ? "ส่งลิงก์ตั้งรหัสใหม่" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</button><button class="btn" id="au-x" type="button">ยกเลิก</button></div>
     </form>
     ${oauth.length ? `<div class="au-or">หรือ</div><div class="acts">${oauth.map(p => `<button class="btn" data-oauth="${p}">${p === "apple" ? "เข้าด้วย Apple" : "เข้าด้วย Google"}</button>`).join("")}</div>` : ""}
-    ${cfg && isNative && (CFG.oauth || []).length ? `<p class="mut" style="font-size:12px;margin:10px 0 0">การเข้าด้วย Google/Apple ในแอปมือถือจะเปิดให้ใช้ในรุ่นถัดไป ตอนนี้ใช้อีเมลได้เลย</p>` : ""}
+    ${cfg && isNative && (CFG.oauth || []).length ? `<p class="mut" style="font-size:13px;margin:10px 0 0">การเข้าด้วย Google/Apple ในแอปมือถือจะเปิดให้ใช้ในรุ่นถัดไป ตอนนี้ใช้อีเมลได้เลย</p>` : ""}
     <div class="au-links">${reset ? `<a href="#" id="au-b">← กลับไปเข้าสู่ระบบ</a>` : up ? `<a href="#" id="au-s">มีบัญชีแล้ว? เข้าสู่ระบบ</a>` : `<a href="#" id="au-r">ลืมรหัสผ่าน</a><a href="#" id="au-s">ยังไม่มีบัญชี? สมัครสมาชิก</a>`}</div>
-    <p class="mut" style="font-size:12px;margin:10px 0 0">ใช้ Google ไม่ได้ในจีนแผ่นดินใหญ่ ควรเข้าสู่ระบบก่อนเดินทาง แอปจำการเข้าสู่ระบบและทำงานออฟไลน์ได้ตามปกติ</p>`);
+    <p class="mut" style="font-size:13px;margin:10px 0 0">ใช้ Google ไม่ได้ในจีนแผ่นดินใหญ่ ควรเข้าสู่ระบบก่อนเดินทาง แอปจำการเข้าสู่ระบบและทำงานออฟไลน์ได้ตามปกติ</p>`);
   const g = id => document.getElementById(id), err = t => { g("au-err").textContent = t || ""; };
   g("au-x").onclick = () => $("#dlg").close();
   const go = (m, e) => { e.preventDefault(); authDialog(m); };

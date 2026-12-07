@@ -161,7 +161,7 @@ function flightCardHTML(f, i) {
       : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button></div>
   </div>`;
 }
-const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:12px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
+const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:13px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
 function flightsForDay(i) { const iso = tripISO(i); return S.flights.map((f, k) => ({ f, k })).filter(x => x.f.date === iso).sort((a, b) => flSort(a.f, b.f)); }
 /* แผนที่บินแบบย่อจากการ์ดไฟลต์ของวัน (ใช้กับวันที่แผนที่หลักเป็นแผนที่ถนน เช่น เที่ยวในเมืองแล้วบินออกตอนเย็น) */
 function dayFlightMapHTML(i) {
@@ -213,7 +213,7 @@ function flightForm(i) {
 function flightImport() {
   dlg(`<h3 style="margin-top:0">อ่านจากตั๋ว</h3>
     <ol class="fl-how">${TICKET_HOW}</ol>
-    <p class="mut" style="margin:0 0 8px;font-size:12px">วางข้อความจากอีเมลยืนยันหรือแอปจองได้เหมือนกัน แอปอ่านในเครื่องนี้เท่านั้น ไม่ส่งข้อมูลออกไปไหน</p>
+    <p class="mut" style="margin:0 0 8px;font-size:13px">วางข้อความจากอีเมลยืนยันหรือแอปจองได้เหมือนกัน แอปอ่านในเครื่องนี้เท่านั้น ไม่ส่งข้อมูลออกไปไหน</p>
     <textarea class="note-box" id="fl-txt" placeholder="วางข้อความจากตั๋วที่นี่"></textarea>
     <div class="acts" style="margin-top:10px"><button class="btn primary" id="fl-go" style="--c:var(--accent)">อ่านข้อมูล</button><button class="btn" id="fl-x">ปิด</button></div>
     <div id="fl-res"></div>`);
@@ -276,5 +276,5 @@ document.addEventListener("click", e => {
     <p style="margin:0 0 8px;line-height:1.6">อีก <b>${n} วัน</b> ถึงวันบิน เว็บติดตามเที่ยวบินจะมีเกต เวลาจริง และดีเลย์ของเที่ยวบินวันที่คุณจองประมาณ <b>1–2 วันก่อนบิน</b> ตอนนี้ถ้ากดดูสถานะสด จะเห็นเที่ยวบินของวันนี้ซึ่งไม่ใช่รอบของคุณ</p>
     <p class="mut" style="font-size:13px;margin:0 0 10px">ปุ่มนี้จะเปลี่ยนเป็น "เกต/สถานะสด" ให้อัตโนมัติเมื่อใกล้วันบิน แอปติดตั้งจะเตือนก่อนเครื่องออก 3 ชั่วโมงถ้าเปิดแจ้งเตือนไว้</p>
     <div class="acts"><a class="btn" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">ดูตารางบินล่วงหน้า (FlightAware)</a><a class="btn" href="${esc(g)}" target="_blank" rel="noopener">ค้นพร้อมวันที่ใน Google</a></div>
-    <p class="mut" style="font-size:12px;margin:8px 0 0">Google ใช้ในจีนต้องมี eSIM/VPN · ใน FlightAware ให้เลือกแถวที่ตรงวันที่ ${esc(flDateLabel(f.date))}</p>`);
+    <p class="mut" style="font-size:13px;margin:8px 0 0">Google ใช้ในจีนต้องมี eSIM/VPN · ใน FlightAware ให้เลือกแถวที่ตรงวันที่ ${esc(flDateLabel(f.date))}</p>`);
 });

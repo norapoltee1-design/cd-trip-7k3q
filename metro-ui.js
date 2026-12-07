@@ -281,7 +281,7 @@ function makeMT(CITY) {
       h += `<div class="leg-row"><div>${lchip(g.l)}</div><div class="leg-b"><div><b>${i === 0 ? "ขึ้นที่" : "เปลี่ยนสายที่"}</b> ${esc(x.z)} <span class="mut">${esc(x.e || "")}</span></div><div class="mut">นั่ง ${g.stops.length - 1} สถานี (${lname(g.l)})</div><div><b>ลงที่</b> ${esc(y.z)} <span class="mut">${esc(y.e || "")}</span></div></div></div>`;
     });
     if (B.p) h += `<div class="leg-row"><div class="walk-ic">🚶</div><div class="leg-b"><div><b>เดินไป</b> ${esc(B.p.name)}</div><div class="mut">จากสถานี ${esc(st[b.i].z)} · ${fmtD(b.d)} ~${wb} นาที</div></div></div>`;
-    return h + `<div class="acts" style="margin-top:8px">${amap}</div><p class="mut" style="margin:8px 0 0;font-size:12px">เวลาเป็นค่าประมาณ (${HOP} นาที/สถานี + ${XFER} นาที/เปลี่ยนสาย + เดินจากระยะเส้นตรง) ไม่ใช่ตารางเดินรถ และไม่รวมทางออก ตรวจเวลาจริงใน Amap ก่อนใช้</p></div>`;
+    return h + `<div class="acts" style="margin-top:8px">${amap}</div><p class="mut" style="margin:8px 0 0;font-size:13px">เวลาเป็นค่าประมาณ (${HOP} นาที/สถานี + ${XFER} นาที/เปลี่ยนสาย + เดินจากระยะเส้นตรง) ไม่ใช่ตารางเดินรถ และไม่รวมทางออก ตรวจเวลาจริงใน Amap ก่อนใช้</p></div>`;
   }
   function abBar() {
     const el = document.getElementById("mt-ab"); if (!el) return;
@@ -337,7 +337,7 @@ function makeMT(CITY) {
       ${placesListHTML()}
       <div class="linechips" id="mtchips"><button class="lc ${hl == null ? "on" : ""}" data-hl="">ทุกสาย</button>${lines.map((L, i) => `<button class="lc ${hl === i ? "on" : ""}" data-hl="${i}" style="--lc:${L.c}">${esc(L.id)}</button>`).join("")}</div>
       <label class="chk" style="border:0;min-height:36px"><input type="checkbox" id="mt-trip" ${showTrip ? "checked" : ""}><span>แสดงสถานที่ในทริปบนแผนที่ (เลขตามลำดับของวัน, H = ที่พัก)</span></label>
-      <p class="mut" style="margin:6px 0 0;font-size:12px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
+      <p class="mut" style="margin:6px 0 0;font-size:13px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
     if (BM.ok()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420, city: CITY }, initGL); updateGL(); refreshOfflineBars(); }
     else { svgRedraw(); bindMap(); }
     renderSel(); abBar();

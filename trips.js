@@ -84,7 +84,7 @@ function renderTrips() {
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${ALL.trips.length ? cards : empty}
     <button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center;margin-top:6px">+ สร้างทริปใหม่</button>
     <button class="btn ghost" id="trip-start" style="width:100%;justify-content:center;margin-top:6px">🏠 หน้าเริ่มต้น</button>
-    <p class="mut" style="margin:12px 4px 0;font-size:12px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าและแผนที่ถนนออฟไลน์มีของ ${esc(cityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
+    <p class="mut" style="margin:12px 4px 0;font-size:13px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าและแผนที่ถนนออฟไลน์มีของ ${esc(cityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
 }
 function openTrip(id) {
   ALL.active = id; save(); setActiveData(activeTrip().data);
@@ -171,7 +171,7 @@ function dayForm() {
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.id === "hero-trips") { renderTrips(); return show("trips"); }
+  if (b.id === "hero-trips" || b.id === "mb-trips") { renderTrips(); return show("trips"); }
   if (b.id === "trip-new") return tripWizard();
   if (b.id === "trip-start") return startScreen();
   if (b.id === "trip-sample") return addSampleTrip();

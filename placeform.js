@@ -34,12 +34,12 @@ function placeForm(idx, draft) {
     <label class="flab">ตำแหน่ง (วางลิงก์ Amap/Google Maps หรือพิกัด หรือปักหมุดบนแผนที่)</label>
     <input class="fld" id="f-ll" value="${esc(fmtLL(v.ll))}" placeholder="วางลิงก์หรือพิกัดที่นี่ (ไม่ใส่ก็ได้)" autocomplete="off">
     <div class="acts" style="margin-bottom:6px">${canPick ? `<button class="btn sm" id="f-pick">📍 ปักหมุดบนแผนที่</button>` : `<span class="mut">วันนี้ไม่มีแผนที่ถนนให้ปักหมุด ใช้การวางลิงก์/พิกัดแทน</span>`}</div>
-    <p class="mut" style="margin:0 0 10px;font-size:12px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อจีน</p>
+    <p class="mut" style="margin:0 0 10px;font-size:13px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อจีน</p>
     <div class="acts"><button class="btn primary" id="f-ok" style="--c:var(--accent)">${editing ? "บันทึก" : "เพิ่มเข้าแผน"}</button><button class="btn" id="f-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="f-del" style="color:#B8261D">ลบสถานที่นี้</button>` : ""}</div>${fresh ? "</details>" : ""}`);
   /* พิมพ์ชื่อแล้วเพิ่มได้เลยโดยไม่ต้องมีพิกัด: ปุ่มพาไปเลยให้ Amap ค้นชื่อและหาตำแหน่งเอง */
   { const fq = $("#fd-q"), nq = $("#nm-quick");
     if (fq && nq) {
-      const upd = () => { const q = fq.value.trim(); nq.classList.toggle("hide", !q); if (q) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน Amap</a></div><p class="mut" style="font-size:12px;margin:4px 0 0">ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า</p>`; };
+      const upd = () => { const q = fq.value.trim(); nq.classList.toggle("hide", !q); if (q) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน Amap</a></div><p class="mut" style="font-size:13px;margin:4px 0 0">ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า</p>`; };
       fq.addEventListener("input", upd);
       nq.onclick = e => { if (!e.target.closest("#nm-add")) return; const q = fq.value.trim(); if (!q) return; day.points.push({ tag: "see", name: q, zh: q, en: "", desc: "" }); save(); renderDays(); renderHero(); toast("เพิ่ม " + q + " แล้ว (Amap จะหาตำแหน่งตอนกดนำทาง)"); fq.value = ""; upd(); };
     } }

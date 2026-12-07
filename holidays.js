@@ -91,7 +91,7 @@ function calBoxHTML() {
     <div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="cn"></i>วันหยุดจีน <i class="cnw"></i>จีนทำงานชดเชย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="trip"></i>ทริปนี้</div></div>
     <h3>💡 ลาน้อย หยุดยาว <span style="font-weight:400;font-size:13px;color:var(--muted)">ปี ${y + 543} (ราชการไทย)</span></h3>
     ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span></button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
-    <p class="mut" style="font-size:12.5px;margin:6px 0 0">นับเสาร์-อาทิตย์และวันหยุดราชการ (รวมวันชดเชย) ลาไม่เกิน 4 วัน แตะตัวเลือกเพื่อดูบนปฏิทิน วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย</p>`;
+    <p class="mut" style="font-size:13px;margin:6px 0 0">นับเสาร์-อาทิตย์และวันหยุดราชการ (รวมวันชดเชย) ลาไม่เกิน 4 วัน แตะตัวเลือกเพื่อดูบนปฏิทิน วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย</p>`;
 }
 function calBind() {
   const box = document.getElementById("cal-box"); if (!box) return;
@@ -141,12 +141,12 @@ function recommendDialog() {
   dlg(`<h3 style="margin-top:0">🧭 ไปช่วงไหน ควรไปเมืองไหน</h3>
     <div class="row2"><div><label class="lbl" for="rc-a">วันไป</label>${dateInputHTML("rc-a", a0, "วันไป")}</div><div><label class="lbl" for="rc-b">วันกลับ</label>${dateInputHTML("rc-b", b0, "วันกลับ")}</div></div>
     <div id="rc-out"></div>
-    <p class="mut" style="font-size:12px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุดจีนที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
+    <p class="mut" style="font-size:13px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุดจีนที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
     <div class="acts"><button class="btn" id="rc-x">ปิด</button></div>`);
   const draw = () => {
     const a = dmyToISO($("#rc-a").value), b = dmyToISO($("#rc-b").value); if (!a || !b) return;
     const L = recommendCities(a, b), top = L[0].score;
-    $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุดจีน ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:12.5px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("");
+    $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุดจีน ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:13px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("");
   };
   $("#rc-a").oninput = $("#rc-b").oninput = draw; draw();
   $("#rc-x").onclick = () => $("#dlg").close();
@@ -164,7 +164,7 @@ function holidayCardHTML() {
   return `<div class="card"><div class="panel">
     <h3 style="margin-top:0">🇹🇭 วันหยุดไทยที่จะมาถึง</h3>
     ${upTh.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))} <span class="mut" style="font-weight:400">${wd(h.iso)}</span></b><div>${esc(h.t)}</div></div>`).join("")}
-    <p class="mut" style="font-size:12.5px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากนี้เล็กน้อย ตรวจกับประกาศ ครม. อีกครั้ง</p>
+    <p class="mut" style="font-size:13px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากนี้เล็กน้อย ตรวจกับประกาศ ครม. อีกครั้ง</p>
     <h3>⭐ วันหยุดประจำปีของฉัน</h3>
     ${mine.length ? mine.map((h, i) => `<div class="hol-row"><b>${esc(h.date ? thaiDate(h.date) : thaiDate("2027-" + h.md))}${h.date ? "" : " (ทุกปี)"}</b><div>${esc(h.name)} <button class="btn sm ghost" data-hdel="${i}" aria-label="ลบ">✕</button></div></div>`).join("") : `<p class="mut" style="margin:0 0 8px">เพิ่มวันสำคัญของคุณ เช่น วันเกิด วันครบรอบ วันลาพักร้อนประจำปี</p>`}
     <div class="row2" style="margin-top:8px">${dateInputHTML("mh-d", "", "วันที่")}<input class="fld" id="mh-n" maxlength="40" placeholder="ชื่อวัน เช่น วันเกิดแม่"></div>
@@ -174,8 +174,8 @@ function holidayCardHTML() {
     ${hits.length ? hits.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))}</b><div>${h.th ? `<div class="hol-chip th">🇹🇭 ${esc(h.th)}</div>` : ""}${h.my ? `<div class="hol-chip my">⭐ ${esc(h.my)}</div>` : ""}${h.c ? `<div class="hol-chip c${h.c.lv}">👥 ${esc(h.c.txt)}</div>` : ""}</div></div>`).join("") : `<p class="mut" style="margin:0 0 6px">ไม่มีวันหยุดไทย วันสำคัญของคุณ หรือวันที่จีนคนเยอะในช่วงทริปนี้</p>`}
     <div class="acts" style="margin-top:10px"><button class="btn" id="hol-rec">🧭 ไปช่วงไหน ควรไปเมืองไหน</button></div>
     <h3>👥 เทียบความหนาแน่น: วันหยุดจีน <span style="font-weight:400;font-size:13px;color:var(--muted)">ปี 2027 ตามประกาศทางการ</span></h3>
-    <p class="mut" style="font-size:12.5px;margin:0 0 6px">ไว้เทียบว่าวันที่ไปจะเจอคนจีนเที่ยวเยอะไหม ไม่ใช่วันหยุดของเรา</p>
-    ${cn.length ? cn.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.a))}${h.a !== h.b ? " – " + esc(thaiDate(h.b)) : ""}</b><div>${esc(h.n)}<div class="hol-chip c${h.lv}">${esc(CN_LV[h.lv])}</div></div></div>`).join("") + `<p class="mut" style="font-size:12.5px;margin:6px 0 0">วันเสาร์-อาทิตย์ที่คนจีนต้องไปทำงานชดเชย (ที่เที่ยวโล่งกว่า): ${CN_WORK.filter(d => d >= from).map(thaiDate).join(", ") || "-"}<br>ปี 2028 จีนยังไม่ประกาศ</p>` : `<p class="mut" style="margin:0">ไม่มีวันหยุดจีนที่ประกาศไว้หลังจากนี้</p>`}
+    <p class="mut" style="font-size:13px;margin:0 0 6px">ไว้เทียบว่าวันที่ไปจะเจอคนจีนเที่ยวเยอะไหม ไม่ใช่วันหยุดของเรา</p>
+    ${cn.length ? cn.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.a))}${h.a !== h.b ? " – " + esc(thaiDate(h.b)) : ""}</b><div>${esc(h.n)}<div class="hol-chip c${h.lv}">${esc(CN_LV[h.lv])}</div></div></div>`).join("") + `<p class="mut" style="font-size:13px;margin:6px 0 0">วันเสาร์-อาทิตย์ที่คนจีนต้องไปทำงานชดเชย (ที่เที่ยวโล่งกว่า): ${CN_WORK.filter(d => d >= from).map(thaiDate).join(", ") || "-"}<br>ปี 2028 จีนยังไม่ประกาศ</p>` : `<p class="mut" style="margin:0">ไม่มีวันหยุดจีนที่ประกาศไว้หลังจากนี้</p>`}
     </div></div>`;
 }
 function bindHolidayCard() {

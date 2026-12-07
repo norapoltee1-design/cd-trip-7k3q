@@ -58,7 +58,7 @@ function calLeaveHTML() {
     ${calInfoHTML()}${calLegend}<div class="yr-grid">${CAL_MONTH.map((n, m) => `<div class="mm" data-m="${m}"><button class="mm-t" data-cmo="${m}">${n}</button>${monthGrid(m, false)}</div>`).join("")}</div>
     <h3>รายละเอียดแต่ละช่วง <span style="font-weight:400;font-size:13px;color:var(--muted)">แตะเพื่อไฮไลต์บนปฏิทิน</span></h3>
     ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span>${crowdNote(o)}</button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
-    <p class="mut" style="font-size:12.5px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย ตรวจกับประกาศ ครม. · ปี 2028 ยังไม่มีข้อมูลวันพุทธ</p>`;
+    <p class="mut" style="font-size:13px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย ตรวจกับประกาศ ครม. · ปี 2028 ยังไม่มีข้อมูลวันพุทธ</p>`;
 }
 /* เทียบคนเยอะ: ช่วงหยุดตรงวันหยุดจีนไหม (มีข้อมูลเฉพาะปีที่จีนประกาศแล้ว) */
 function crowdNote(o) {

@@ -26,7 +26,7 @@ function paywallHTML(v) {
       <button class="btn" id="pw-demo" style="justify-content:center">🧪 ทดลองใช้ 7 วัน (เดโม่)</button>
       ${ACCT ? "" : `<button class="btn ghost" id="pw-login" style="justify-content:center">เข้าสู่ระบบ / สมัครบัญชีก่อน</button>`}
       <button class="btn ghost" id="pw-back" style="justify-content:center">← กลับไปหน้าทริป</button></div>
-    <p class="mut" style="font-size:12px;margin:12px 0 0">ทริป แผนที่ถนน ที่เที่ยว ปฏิทินวันหยุด และกระเป๋า ใช้ฟรีทั้งหมด · เดโม่ = ทดลองเปิดสิทธิ์ในเครื่องนี้เท่านั้น ยังไม่ได้เก็บเงินจริง</p></div>`;
+    <p class="mut" style="font-size:13px;margin:12px 0 0">ทริป แผนที่ถนน ที่เที่ยว ปฏิทินวันหยุด และกระเป๋า ใช้ฟรีทั้งหมด · เดโม่ = ทดลองเปิดสิทธิ์ในเครื่องนี้เท่านั้น ยังไม่ได้เก็บเงินจริง</p></div>`;
 }
 function syncPaywall(v) {
   let el = document.getElementById("paywall");

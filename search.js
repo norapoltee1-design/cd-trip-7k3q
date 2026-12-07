@@ -178,7 +178,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
     res.innerHTML = `${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
       <div class="sg-list">${all.length ? all.map(row).join("") : `<p class="mut" style="margin:6px 2px">${loadingWeb ? "กำลังค้นออนไลน์…" : "ไม่พบในข้อมูลของแอป ลองค้นใน Amap ด้านล่าง หรือพิมพ์ชื่อจีน"}</p>`}</div>
       <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน Amap${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
-      <p class="mut" style="margin:6px 2px 0;font-size:11px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง · รูปที่เที่ยวจาก Wikimedia Commons (แตะรูปเพื่อดูผู้ถ่าย) ร้านอาหารยังไม่มีรูป</p>`;
+      <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง · รูปที่เที่ยวจาก Wikimedia Commons (แตะรูปเพื่อดูผู้ถ่าย) ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {
     const my = ++seq, q = inp.value.trim(), a = anchor();
