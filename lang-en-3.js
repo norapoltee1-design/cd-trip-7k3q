@@ -31,6 +31,7 @@ Object.assign(LANG_EN, {
   "แก้ไขเที่ยวบิน": "Edit flight",
   "เลขไฟลต์": "Flight number",
   "เช่น CZ{n}": "e.g. CZ{n}",
+  "เช่น TG{n}": "e.g. TG{n}",
   "ต้นทาง (รหัส {n} ตัว)": "From ({n}-letter code)",
   "อาคารขาออก": "Departure terminal",
   "เช่น T{n}": "e.g. T{n}",
