@@ -6,6 +6,7 @@ function renderAcct() {
   el.innerHTML = `<div class="page-h"><h1>บัญชี</h1><p class="mut">บัญชี · สมาชิก · การตั้งค่า</p></div>
     ${accountCardHTML().replace('<div class="section-title">บัญชีของฉัน</div>', "")}
     ${typeof subCardHTML === "function" ? subCardHTML() : ""}
+    ${typeof langCardHTML === "function" ? langCardHTML() : ""}
     <button class="btn howto-btn" id="ac-ai">✨ ฟีเจอร์สมาชิก (AI · นำทาง · รีวิว)</button>
     ${notiCardHTML()}
     ${isNative ? "" : installCardHTML()}

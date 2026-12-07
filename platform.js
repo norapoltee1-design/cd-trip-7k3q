@@ -13,10 +13,10 @@ window.addEventListener("appinstalled", () => { installEvt = null; refreshInstal
 function installCardHTML() {
   if (isStandalone()) return "";
   const how = OS === "ios"
-    ? `<ol class="fl-how"><li>เปิดหน้านี้ใน <b>Safari</b></li><li>แตะปุ่มแชร์ <b>⬆︎</b> (ด้านล่างหรือด้านบนของจอ)</li><li>เลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b> แล้วกด "เพิ่ม"</li></ol>`
+    ? (typeof LANG !== "undefined" && LANG === "en" ? `<ol class="fl-how"><li>Open this page in <b>Safari</b></li><li>Tap the Share button <b>⬆︎</b> (bottom or top of the screen)</li><li>Choose <b>"Add to Home Screen"</b>, then tap "Add"</li></ol>` : `<ol class="fl-how"><li>เปิดหน้านี้ใน <b>Safari</b></li><li>แตะปุ่มแชร์ <b>⬆︎</b> (ด้านล่างหรือด้านบนของจอ)</li><li>เลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b> แล้วกด "เพิ่ม"</li></ol>`)
     : OS === "android"
       ? (installEvt ? `<button class="btn primary" id="do-install" style="--c:var(--accent)">📲 ติดตั้งแอปลงเครื่อง</button>` :
-        `<ol class="fl-how"><li>เปิดหน้านี้ใน <b>Chrome</b></li><li>แตะเมนู <b>⋮</b> มุมขวาบน</li><li>เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b></li></ol>`)
+        (typeof LANG !== "undefined" && LANG === "en" ? `<ol class="fl-how"><li>Open this page in <b>Chrome</b></li><li>Tap the <b>⋮</b> menu at the top right</li><li>Choose <b>"Install app"</b> or <b>"Add to Home screen"</b></li></ol>` : `<ol class="fl-how"><li>เปิดหน้านี้ใน <b>Chrome</b></li><li>แตะเมนู <b>⋮</b> มุมขวาบน</li><li>เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b></li></ol>`))
       : `<p class="mut" style="margin:0">เปิดลิงก์นี้บนมือถือ แล้วติดตั้งลงหน้าจอโฮม</p>`;
   return `<div class="card install-card" id="install-card"><div class="panel"><h3 style="margin-top:0">📲 ติดตั้งแอปลงหน้าจอโฮม</h3>
     <p class="mut" style="margin:0 0 8px;font-size:14px">ติดตั้งแล้วเปิดเต็มจอเหมือนแอป และใช้แบบออฟไลน์ได้ (แนะนำให้ติดตั้งก่อนเดินทาง)</p>${how}</div></div>`;

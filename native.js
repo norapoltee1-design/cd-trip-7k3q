@@ -1,7 +1,7 @@
 /* ===== ความสามารถของเครื่อง: ใช้ได้ทั้งเว็บ (PWA) และแอปจริงที่ห่อด้วย Capacitor =====
    ในแอปจริงใช้ปลั๊กอินของเครื่อง (Geolocation, LocalNotifications, Share, Haptics, Preferences, AppLauncher)
    บนเว็บใช้ความสามารถของเบราว์เซอร์แทนเท่าที่มี */
-const APP_VERSION = "1.0.0-beta (v76)";
+const APP_VERSION = "1.0.0-beta (v86)";
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => (isNative && CAP.Plugins && CAP.Plugins[n]) || null;
@@ -48,21 +48,21 @@ function addLocateButton(o) {
 /* ---------- แชร์แผนของวัน ---------- */
 function dayShareText(di) {
   const day = S.days[di], seq = sequence(day), TL = dayTimeline(day, di);
-  const lines = [`🗓️ DAY ${day.no} · ${day.title} (${day.date})`];
+  const lines = [`🗓️ DAY ${day.no} · ${tl(day.title)} (${tl(day.date)})`];
   seq.forEach((p, i) => {
-    const r = TL[i], t = r ? (p.kind === "hotel" && r.dep != null ? "ออก " + hhmm(r.dep) : hhmm(r.arr ?? r.dep)) : "";
-    const n = String(p.name).split(" · ")[0], lab = p.kind === "stop" ? p.no + "." : p.kind === "hotel" ? "🏨" : "✈";
+    const r = TL[i], t = r ? (p.kind === "hotel" && r.dep != null ? tl("ออก") + " " + hhmm(r.dep) : hhmm(r.arr ?? r.dep)) : "";
+    const n = tl(String(p.name).split(" · ")[0]), lab = p.kind === "stop" ? p.no + "." : p.kind === "hotel" ? "🏨" : "✈";
     lines.push(`${lab} ${t ? t + " " : ""}${n}${p.zh && p.zh !== n ? " · " + p.zh : ""}`);
   });
   const ll = seq.filter(p => p.ll);
-  if (ll.length) lines.push("", "เปิดทั้งวันใน Amap: https://uri.amap.com/marker?markers=" + ll.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode");
+  if (ll.length) lines.push("", tl("เปิดทั้งวันใน Amap") + ": https://uri.amap.com/marker?markers=" + ll.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode");
   return lines.join("\n");
 }
 async function shareDay(di) {
-  const text = dayShareText(di), title = "แผนเที่ยว DAY " + S.days[di].no;
+  const text = dayShareText(di), title = tl("แผนเที่ยว DAY " + S.days[di].no);
   try {
     const Sh = plug("Share");
-    if (Sh) await Sh.share({ title, text, dialogTitle: "แชร์แผนวันนี้" });
+    if (Sh) await Sh.share({ title, text, dialogTitle: tl("แชร์แผนวันนี้") });
     else if (navigator.share) await navigator.share({ title, text });
     else copy(text);
   } catch (e) { if (!/abort|cancel/i.test(e && (e.name + e.message) || "")) copy(text); }
@@ -81,7 +81,7 @@ async function scheduleNotis() {
   if (!notiOn()) return 0;
   const list = [], now = Date.now(); let id = 1;
   // ไม่ขอสิทธิ์ exact alarm (Google Play จำกัด) เวลาแจ้งเตือนอาจคลาดเคลื่อนไม่กี่นาที
-  const push = (date, title, body) => { if (date.getTime() > now + 60e3) list.push({ id: id++, title, body, schedule: { at: date } }); };
+  const push = (date, title, body) => { if (date.getTime() > now + 60e3) list.push({ id: id++, title: tl(title), body: tl(body), schedule: { at: date } }); };
   S.days.forEach((day, di) => {
     const iso = tripISO(di), seq = sequence(day), TL = dayTimeline(day, di), nm = p => String(p.name).split(" · ")[0];
     const fi = TL.findIndex(r => r.dep != null || r.arr != null);
