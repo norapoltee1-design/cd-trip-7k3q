@@ -118,7 +118,7 @@ function renderHero() {
   $("#hero-kicker").textContent = rangeText(t.start, n);
   $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di < n ? `วันนี้คือ DAY ${di + 1} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
   const stops = S.days.reduce((a, d) => a + d.points.length, 0), hotels = tripHotels().length;
-  $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พักแรม</span>` : ""}`;
+  $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พัก</span>` : ""}`;
 }
 function renderChips() {
   $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}${(w => w ? ` <small class="cw">${w}</small>` : "")(typeof wxIcon === "function" ? wxIcon(i) : "")}</span><span class="t">${esc(d.title)}</span></button>`).join("") + `<button class="chip add" data-addday="1" aria-label="เพิ่มวัน"><span class="d">＋</span><span class="t">เพิ่มวัน</span></button>`;
