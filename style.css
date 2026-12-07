@@ -593,3 +593,7 @@ span.tmini{cursor:default}
 .daypick{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;padding:6px;border-radius:12px;background:var(--surface)}
 .dp-b{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .dp-b span{font-size:11.5px;color:var(--muted)}.dp-b.on{border-color:var(--accent)}
+/* ===== ตัวเลือกภาษา ===== */
+.lp{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:var(--bg);text-align:center}
+.lp-logo{width:96px;height:96px;border-radius:22px;box-shadow:var(--shadow)}.lp h1{margin:0;font-size:24px}.lp p{margin:0}
+.lp-btns{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}.lp-btns .btn{min-height:54px;font-size:18px}
