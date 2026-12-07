@@ -61,6 +61,7 @@ create index if not exists clip_jobs_queue on public.clip_jobs (status, created_
 alter table public.clip_jobs enable row level security;
 revoke all on public.clip_jobs from anon, authenticated;
 grant select, delete on public.clip_jobs to authenticated;
+grant select, update on public.clip_jobs to service_role;      -- คอมแอดมิน (worker) อ่าน/อัปเดตผลงาน
 drop policy if exists "own select" on public.clip_jobs;
 drop policy if exists "own delete" on public.clip_jobs;
 create policy "own select" on public.clip_jobs for select to authenticated using (auth.uid() = user_id);
