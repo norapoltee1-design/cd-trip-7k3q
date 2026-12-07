@@ -46,8 +46,8 @@ function renderAI() {
     ${days}</div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / 小红书) หรืออัปโหลดคลิปที่ถ่ายเอง แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้ (แอปไม่ได้ดึงข้อมูลจากลิงก์เอง)</p>
-    <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว เช่น 成都必去：宽窄巷子、锦里、大熊猫基地…"></textarea>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / 小红书) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
+    <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว หรือลิงก์ TikTok เช่น 成都必去：宽窄巷子、锦里… หรือ https://vt.tiktok.com/…"></textarea>
     <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
@@ -356,7 +356,7 @@ function aiqJobsHTML(jobs) {
   return jobs.map(j => {
     const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
     const pl = j.status === "done" ? aiqPlaces(j) : [];
-    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : "") + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
     return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
   }).join("");
 }
@@ -415,6 +415,13 @@ function aiqTicketHTML(j) {
     ${row("จาก → ถึง", r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "")}${row("ที่", r.place_zh)}${row("ที่อยู่", r.address_zh)}${row("ที่นั่ง", r.seat)}${row("รหัสจอง", r.ref)}${row("หมายเหตุ", r.note_th)}
     <button class="btn sm primary" data-tkai="${esc(j.id)}" style="--c:var(--accent);margin-top:6px">+ เพิ่มเข้าทริป</button></div>`;
 }
+/* ลิงก์ TikTok ที่ AI อ่านคำบรรยายให้: ปุ่มเปิดคลิปต้นฉบับ (ไม่ได้โหลดวิดีโอ) */
+function aiqLinksHTML(j) {
+  const ls = (j.result && Array.isArray(j.result.links) ? j.result.links : []).filter(l => l && /^https:\/\/(www\.|vt\.|vm\.)?tiktok\.com\//.test(l.url || "")).slice(0, 3);
+  if (!ls.length) return "";
+  return `<div class="aiq-links">${ls.map(l => `<a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">▶ เปิดคลิปใน TikTok${l.author ? " · " + esc(l.author) : ""}</a>`).join("")}</div>${ls.some(l => l.ok === false) ? `<p class="aiq-warn" style="margin:4px 0 0">อ่านคำบรรยายคลิปนี้ไม่ได้ (คลิปส่วนตัว/ถูกลบ) ลองบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามาแทน</p>` : ""}`;
+}
+const TIKTOK_RE = /https?:\/\/(www\.|vt\.|vm\.|m\.)?tiktok\.com\/\S+/i;
 function aiqSignHTML(j) {
   const r = j.result || {}, tx = (Array.isArray(r.texts) ? r.texts : []).slice(0, 8);
   return `${r.th ? `<p style="margin:4px 0 2px;font-size:14px"><b>แปล:</b> ${esc(r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">${tx.map(esc).join(" · ")}</p>` : ""}`;
@@ -470,6 +477,14 @@ async function shareInHandle(x) {
     if (/^video\//.test(type)) return shareInConfirmClip(file);
     if (/^image\//.test(type)) return shareInPickPhoto(file);
     return toast("ไฟล์ชนิดนี้ยังไม่รองรับ");
+  }
+  if (x.text && TIKTOK_RE.test(x.text)) {
+    const link = x.text.match(TIKTOK_RE)[0];
+    dlg(`<h3 style="margin-top:0">🎬 ให้ AI อ่านคลิป TikTok นี้?</h3><p class="mut" style="margin:0 0 8px;font-size:13px;word-break:break-all">${esc(link)}</p><p style="margin:0 0 12px;line-height:1.6;font-size:14px">AI จะอ่านคำบรรยายใต้คลิปแล้วหาชื่อสถานที่ให้ (ไม่ได้ดูวิดีโอ) ถ้าอยากให้อ่านป้ายและเสียงในคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">อ่านคำบรรยาย</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+    const d = document.getElementById("dlg");
+    document.getElementById("si-x").onclick = () => d.close();
+    document.getElementById("si-ok").onclick = () => aiqSend("text", String(x.text).slice(0, 6000));
+    return;
   }
   if (x.text) {
     const ta = document.getElementById("tk-t");
