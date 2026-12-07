@@ -107,7 +107,8 @@ const i18nMiss = () => LT.miss();
   const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
   const skip = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) if (SKIP[e.tagName] || (e.dataset && e.dataset.notr !== undefined)) return true; return false; };
   function text(n) { const v = n.nodeValue; if (v && TH.test(v) && !skip(n.parentElement)) { const o = LT.tr(v); if (o !== v) n.nodeValue = o; } }
-  function attrs(el) { if (el.nodeType !== 1 || skip(el)) return; for (const a of ATTRS) { const v = el.getAttribute(a); if (v && TH.test(v)) { const o = LT.tr(v); if (o !== v) el.setAttribute(a, o); } } }
+  const DOCS = { "privacy.html": "privacy-en.html", "credits.html": "credits-en.html" };   // หน้านโยบายและเครดิตฉบับภาษาอังกฤษ
+  function attrs(el) { if (el.nodeType !== 1 || skip(el)) return; if (el.tagName === "A") { const h = el.getAttribute("href"); if (h && DOCS[h]) el.setAttribute("href", DOCS[h]); } for (const a of ATTRS) { const v = el.getAttribute(a); if (v && TH.test(v)) { const o = LT.tr(v); if (o !== v) el.setAttribute(a, o); } } }
   function walk(root) {
     if (root.nodeType === 3) return text(root);
     if (root.nodeType !== 1 || skip(root)) return;
