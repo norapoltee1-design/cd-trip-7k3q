@@ -364,6 +364,7 @@ async function aiqRefresh() {
   const box = document.getElementById("aiq-jobs"); if (!box) return;
   if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
   try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
+  if (TKV) tkvRender();
   if (!document.getElementById("aiq-jobs")) return;
   document.getElementById("aiq-jobs").innerHTML = aiqJobsHTML(AIQ_JOBS);
   clearTimeout(AIQ_TIMER);
@@ -373,7 +374,8 @@ async function aiqSend(kind, val) {
   if (gated("ai")) { show("ai"); return; }
   aiWait(kind === "text" ? "📝 ส่งข้อความให้ AI" : (JOB_KIND[kind] || "") + " ส่งให้ AI", kind === "text" ? "กำลังส่ง…" : kind === "clip" ? "กำลังอัปโหลด… (คลิปใหญ่อาจใช้เวลาสักครู่)" : "กำลังย่อรูปและอัปโหลด…");
   const d = document.getElementById("dlg");
-  try { if (kind === "text") await aiqSubmitText(val); else if (kind === "clip") await aiqSubmitClip(val); else await aiqSubmitPhoto(kind, val); }
+  let jid = null;
+  try { if (kind === "text") jid = await aiqSubmitText(val); else if (kind === "clip") await aiqSubmitClip(val); else await aiqSubmitPhoto(kind, val); }
   catch (e) {
     const c = (e && e.code) || "failed";
     dlg(`<h3 style="margin-top:0">ส่งไม่สำเร็จ</h3><p style="line-height:1.6;margin:0 0 12px">${esc(AIQ_ERR[c] || AIQ_ERR.failed)}</p><div class="acts">${c === "sign_in" ? `<button class="btn primary" id="aiq-acct" style="--c:var(--accent)">ไปหน้าบัญชี</button>` : ""}<button class="btn" id="aiq-x">ปิด</button></div>`);
@@ -381,6 +383,7 @@ async function aiqSend(kind, val) {
     const ga = document.getElementById("aiq-acct"); if (ga) ga.onclick = () => { d.close(); show("acct"); };
     return;
   }
+  if (kind === "text" && jid && TIKTOK_RE.test(val)) return tkViewer(val.match(TIKTOK_RE)[0], jid);   // ลิงก์ TikTok: เปิดคลิปในแอป + AI อ่านไปพร้อมกัน
   d.close(); toast("ส่งแล้ว ผลจะขึ้นในรายการด้านล่าง"); aiqRefresh();
 }
 document.addEventListener("click", async e => {
@@ -419,7 +422,7 @@ function aiqTicketHTML(j) {
 function aiqLinksHTML(j) {
   const ls = (j.result && Array.isArray(j.result.links) ? j.result.links : []).filter(l => l && /^https:\/\/(www\.|vt\.|vm\.)?tiktok\.com\//.test(l.url || "")).slice(0, 3);
   if (!ls.length) return "";
-  return `<div class="aiq-links">${ls.map(l => `<a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">▶ เปิดคลิปใน TikTok${l.author ? " · " + esc(l.author) : ""}</a>`).join("")}</div>${ls.some(l => l.ok === false) ? `<p class="aiq-warn" style="margin:4px 0 0">อ่านคำบรรยายคลิปนี้ไม่ได้ (คลิปส่วนตัว/ถูกลบ) ลองบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามาแทน</p>` : ""}`;
+  return `<div class="aiq-links">${ls.map(l => `${tkId(l.url) ? `<button class="btn sm primary" style="--c:var(--accent)" data-tkv="${esc(j.id)}|${esc(l.url)}">▶ ดูคลิปในแอป</button>` : ""}<a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">เปิดใน TikTok${l.author ? " · " + esc(l.author) : ""}</a>`).join("")}</div>${ls.some(l => l.ok === false) ? `<p class="aiq-warn" style="margin:4px 0 0">TikTok ไม่ส่งคำบรรยายให้ อ่านจากลิงก์อย่างเดียวไม่ได้ · กด "ดูคลิปในแอป" แล้วแคปหน้าจอตอนมีชื่อสถานที่ส่งให้ AI หรือบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p>` : ""}`;
 }
 const TIKTOK_RE = /https?:\/\/(www\.|vt\.|vm\.|m\.)?tiktok\.com\/\S+/i;
 function aiqSignHTML(j) {
@@ -496,4 +499,54 @@ addEventListener("load", () => {
   if (typeof isNative === "undefined" || !isNative || !CAP) return;
   const SI = CAP.registerPlugin ? CAP.registerPlugin("ShareIn") : plug("ShareIn"); if (!SI) return;
   try { SI.addListener("shared", shareInHandle); SI.take().then(shareInHandle).catch(() => { }); } catch (e) { }
+});
+/* ----- ดูคลิป TikTok ในแอป (ตัวเล่นทางการของ TikTok) + อ่านไปพร้อมดู -----
+   TikTok ไม่ส่งคำบรรยายคลิปให้ และ AI ดูภาพ/เสียงในตัวเล่นไม่ได้ (TikTok ไม่อนุญาต)
+   วิธีอ่านไปพร้อมดู: เห็นชื่อร้าน/ป้ายในคลิป → แคปหน้าจอ → กด "ส่งภาพแคป" ใต้คลิป → AI อ่านแล้วขึ้นสถานที่ใต้คลิปเลย */
+let TKV = null;   // { jobId, url, id, shots: [jobId ของภาพแคป] }
+const tkId = u => { const m = String(u || "").match(/\/video\/(\d{6,})/) || String(u || "").match(/\/player\/v1\/(\d{6,})/); return m ? m[1] : null; };
+const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span><button class="btn sm" data-aiqadd="${esc(j.id)}|${i}">+ DAY ${esc(S.days[cur].no)}</button></div>`).join("");
+const tkvWait = t => `<div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${t}</span></div>`;
+function tkViewer(url, jobId) {
+  TKV = { jobId, url, id: tkId(url), shots: [] };
+  dlg(`<h3 style="margin-top:0">🎬 คลิป TikTok</h3><div id="tkv-player" class="tkv-player"></div>
+    <div class="tkv-shot"><label class="btn sm primary" style="--c:var(--accent)">📸 ส่งภาพแคปจากคลิปให้ AI อ่าน<input type="file" accept="image/*" id="tkv-file" hidden></label>
+    <span class="mut">เห็นชื่อร้าน ป้าย หรือซับที่บอกสถานที่: แคปหน้าจอแล้วกดปุ่มนี้ ทำได้หลายรูป</span></div>
+    <div class="flab" style="margin-top:10px">🤖 สถานที่ที่ AI เจอ</div><div id="tkv-places"></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0;line-height:1.55">อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
+    <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดใน TikTok</a><button class="btn" id="tkv-x">ปิด</button></div>`);
+  document.getElementById("tkv-x").onclick = () => { TKV = null; document.getElementById("dlg").close(); };
+  document.getElementById("tkv-file").onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !TKV) return;
+    const box = document.getElementById("tkv-places"), tmp = document.createElement("div"); tmp.innerHTML = tkvWait("กำลังส่งภาพแคป…"); box.prepend(tmp);
+    try { const id = await aiqSubmitPhoto("sign", f); if (TKV) TKV.shots.push(id); toast("ส่งภาพแล้ว AI กำลังอ่าน"); }
+    catch (err) { toast(AIQ_ERR[err && err.code] || AIQ_ERR.failed); }
+    tmp.remove(); aiqRefresh();
+  };
+  tkvRender(); aiqRefresh();
+}
+function tkvRender() {
+  if (!TKV) return;
+  const pl = document.getElementById("tkv-player"), box = document.getElementById("tkv-places");
+  if (!pl || !box) { TKV = null; return; }
+  const find = id => (AIQ_JOBS || []).find(x => x.id === id), j = find(TKV.jobId);
+  const links = j && j.result && Array.isArray(j.result.links) ? j.result.links : [];
+  const link = links.find(l => l && tkId(l.url)) || null, done = j && (j.status === "done" || j.status === "error");
+  if (!TKV.id && link) TKV.id = tkId(link.url);
+  if (TKV.id && !pl.querySelector("iframe")) pl.innerHTML = `<iframe src="https://www.tiktok.com/player/v1/${TKV.id}?description=1&music_info=1&rel=0" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="คลิป TikTok"></iframe>`;
+  else if (!TKV.id) pl.innerHTML = done ? `<p class="mut" style="margin:0">เปิดคลิปในแอปไม่ได้ (คลิปส่วนตัวหรือถูกลบ) ลองกด "เปิดใน TikTok"</p>` : tkvWait("กำลังเปิดคลิป… (รอ AI ของ Wanla หาลิงก์เต็ม)");
+  const parts = [];
+  TKV.shots.slice().reverse().forEach((sid, n) => {
+    const s = find(sid), lab = `<div class="tkv-lab">📸 ภาพแคป ${TKV.shots.length - n}</div>`;
+    if (!s || s.status === "queued" || s.status === "processing") parts.push(lab + tkvWait("AI กำลังอ่านภาพแคป… (ราว 1 นาที)"));
+    else if (s.status === "error") parts.push(lab + `<p class="mut" style="margin:2px 0 0;font-size:13px">${esc(JOB_ERR(s.error))}</p>`);
+    else { const rows = aiqPlaceRows(s); parts.push(lab + aiqSignHTML(s) + (rows || `<p class="mut" style="margin:2px 0 0;font-size:13px">ไม่พบชื่อสถานที่ในภาพนี้</p>`)); }
+  });
+  if (j && j.status === "done") { const rows = aiqPlaceRows(j); if (rows) parts.push(`<div class="tkv-lab">📝 จากข้อความที่แชร์มา</div>` + rows); }
+  else if (!done) parts.push(tkvWait("กำลังเตรียมคลิป…"));
+  box.innerHTML = parts.length ? parts.join("") : `<p class="mut" style="margin:4px 0 0;font-size:13px">ยังไม่มี · ดูคลิปแล้วแคปหน้าจอตอนเห็นชื่อสถานที่ แล้วกด "📸 ส่งภาพแคป" ด้านบน</p>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-tkv]"); if (!b) return;
+  const i = b.dataset.tkv.indexOf("|"); tkViewer(b.dataset.tkv.slice(i + 1), b.dataset.tkv.slice(0, i));
 });

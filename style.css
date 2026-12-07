@@ -581,3 +581,9 @@ span.tmini{cursor:default}
 .tk-r{display:flex;gap:8px;padding:2px 0}.tk-r .mut{flex:none;width:76px;font-size:12.5px}
 .mn-big{text-align:center;padding:10px 0}.mn-zh{font-size:22px}.mn-dish{font-size:40px;font-weight:700;line-height:1.3;margin:6px 0;word-break:break-all}
 .aiq-links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+
+.tkv-player{display:flex;justify-content:center;min-height:60px}.tkv-player iframe{display:block;height:min(48vh,440px);width:auto;max-width:100%;aspect-ratio:9/16;border:0;border-radius:14px;background:#000}
+#tkv-places{max-height:34vh;overflow-y:auto}
+
+.tkv-shot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px;text-align:center}.tkv-shot .mut{font-size:12px;line-height:1.45}.tkv-shot label{cursor:pointer}
+.tkv-lab{font-size:12.5px;font-weight:600;margin:8px 0 2px}
