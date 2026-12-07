@@ -1,8 +1,11 @@
-const CACHE = "cd-trip-v71";
-const FILES = ["./","index.html","style.css","data.js","cities.js","config.js","datefield.js","accounts.js","trips.js","geo.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","metro-chongqing.js","metro-guangzhou.js","metro-shenzhen.js","metro-xian.js","metro-hangzhou.js","basemap.js","metro-ui.js","phrases.js","suggest.js","spots.js","poi.js","place-img.js","nearby.js","search.js","placeform.js","world.js","flightmap.js","flights.js","platform.js","native.js","account-ui.js","timeline.js","holidays.js","legs.js","promos.js","subs.js","start.js","booking.js","members.js","calendar.js","acct.js","weather.js","app.js","onboarding.js","manifest.webmanifest","privacy.html","credits.html","doc.css","icon.svg","icon-180.png","icon-192.png","icon-512.png","brand/Wanla-logo.png","brand/Wanla-logo-dark.png","fonts/mitr-400-thai.woff2","fonts/mitr-400-latin.woff2","fonts/mitr-500-thai.woff2","fonts/mitr-500-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
+const CACHE = "cd-trip-v72";
+const FILES = ["./","index.html","style.css","data.js","cities.js","config.js","datefield.js","accounts.js","trips.js","geo.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","metro-chongqing.js","metro-guangzhou.js","metro-shenzhen.js","metro-xian.js","metro-hangzhou.js","basemap.js","metro-ui.js","phrases.js","phrase-audio.js","suggest.js","spots.js","poi.js","place-img.js","nearby.js","search.js","placeform.js","world.js","flightmap.js","flights.js","platform.js","native.js","account-ui.js","timeline.js","holidays.js","legs.js","promos.js","subs.js","start.js","booking.js","members.js","calendar.js","acct.js","weather.js","app.js","onboarding.js","manifest.webmanifest","privacy.html","credits.html","doc.css","icon.svg","icon-180.png","icon-192.png","icon-512.png","brand/Wanla-logo.png","brand/Wanla-logo-dark.png","fonts/mitr-400-thai.woff2","fonts/mitr-400-latin.woff2","fonts/mitr-500-thai.woff2","fonts/mitr-500-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js"];
+// เสียงอ่านประโยคจีน (audio/zh/*.mp3 จาก phrase-audio.js) เก็บไว้ใช้ออฟไลน์ด้วย
+try { importScripts("phrase-audio.js"); } catch (e) { }
+const AUDIO = typeof PHRASE_AUDIO !== "undefined" ? Object.values(PHRASE_AUDIO).map(f => "audio/zh/" + f) : [];
 self.addEventListener("install", e => {
   // cache: "reload" = ข้ามแคช HTTP ของเบราว์เซอร์ ป้องกันการเก็บไฟล์รุ่นเก่าไว้ใต้ชื่อแคชใหม่
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.concat(AUDIO).map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   // เก็บแคชแผนที่ออฟไลน์ (cd-map-*) ไว้เสมอ ลบเฉพาะแคชแอปรุ่นเก่า

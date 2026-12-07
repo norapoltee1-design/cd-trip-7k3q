@@ -460,14 +460,18 @@ function renderLang() {
     ${PHRASES.map((g, gi) => `<div class="section-title">${esc(g.title)}</div><ul class="list">${g.items.map((ph, ii) => { const f = fillPhrase(ph, langPlace); return `<li><button class="phrase" data-pg="${gi}" data-pi="${ii}"><span class="p-th">${esc(ph.th)}</span><span class="p-zh">${esc(f.zh)}</span><span class="p-py">${esc(f.py)}</span></button></li>`; }).join("")}</ul>`).join("")}`;
   $("#lang-place").onchange = e => { langPlace = e.target.value; renderLang(); };
 }
+/* เสียงอ่านภาษาจีน: ใช้ไฟล์เสียงที่ติดมากับแอป (ออฟไลน์ได้) ถ้ามี ไม่มีค่อยใช้เสียงของเครื่อง */
+let PH_AUDIO = null;
+const phraseFile = zh => typeof PHRASE_AUDIO !== "undefined" && PHRASE_AUDIO[zh] ? "audio/zh/" + PHRASE_AUDIO[zh] : null;
 function showPhrase(f) {
-  const canSpeak = "speechSynthesis" in window;
+  const file = phraseFile(f.zh), canSpeak = !!file || "speechSynthesis" in window;
   dlg(`<div class="big-zh">${esc(f.zh)}</div><div class="big-py">${esc(f.py)}</div><div class="big-th">${esc(f.th)}</div>
     <div class="acts" style="margin-top:14px">${canSpeak ? `<button class="btn primary" id="ph-say" style="--c:var(--accent)">ฟังเสียง</button>` : ""}<button class="btn" id="ph-cp">คัดลอก</button><button class="btn ghost" id="ph-x">ปิด</button></div>`);
   $("#ph-x").onclick = () => $("#dlg").close();
   $("#ph-cp").onclick = () => copy(f.zh);
   const say = $("#ph-say");
-  if (say) say.onclick = () => { if (!hasChineseVoice()) toast(VOICE_HELP); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
+  if (say && file) say.onclick = () => { try { if (PH_AUDIO) PH_AUDIO.pause(); PH_AUDIO = new Audio(file); PH_AUDIO.play().catch(() => toast("เล่นเสียงไม่ได้")); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
+  else if (say) say.onclick = () => { if (!hasChineseVoice()) toast(VOICE_HELP); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
 }
 
 /* กล่องยืนยันในแอป (แทน confirm() ของเบราว์เซอร์ ซึ่งบางหน้าต่าง/เว็บวิวบล็อกไว้เงียบๆ ทำให้ปุ่มลบดูเหมือนกดไม่ติด) */
