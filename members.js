@@ -444,3 +444,41 @@ document.addEventListener("click", e => {
   const k = e.target.closest && e.target.closest("[data-tkai]");
   if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const msg = aiqAddTicket(j.result); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
 });
+/* ----- รับของที่ "แชร์" เข้าแอป (Android: แกลเลอรี/TikTok/Files → แชร์ → Wanla) -----
+   คลิป → ถามแล้วส่งให้ AI อ่าน · รูป → เลือกว่าเป็นเมนู/ตั๋ว/ป้าย · ข้อความ/ลิงก์ → วางในช่องรีวิว */
+function shareInConfirmClip(file) {
+  const mb = (file.size / 1048576).toFixed(1);
+  dlg(`<h3 style="margin-top:0">🎬 ส่งคลิปนี้ให้ AI อ่าน?</h3><p style="margin:0 0 8px;line-height:1.6">${esc(file.name)} · ${mb} MB</p><p class="mut" style="font-size:12.5px;margin:0 0 12px;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">ส่งให้ AI อ่าน</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+  const d = document.getElementById("dlg");
+  document.getElementById("si-x").onclick = () => d.close();
+  document.getElementById("si-ok").onclick = () => aiqSend("clip", file);
+}
+function shareInPickPhoto(file) {
+  dlg(`<h3 style="margin-top:0">📷 ให้ AI ช่วยอะไรกับรูปนี้?</h3><div class="aiq-photo"><button class="btn" data-sik="menu"><i>🍜</i>แปลเมนู</button><button class="btn" data-sik="ticket"><i>🎫</i>อ่านตั๋ว/ใบจอง</button><button class="btn" data-sik="sign"><i>🔍</i>ป้ายนี้คืออะไร</button></div><div class="acts" style="margin-top:10px"><button class="btn ghost" id="si-x">ยกเลิก</button></div>`);
+  const d = document.getElementById("dlg");
+  document.getElementById("si-x").onclick = () => d.close();
+  d.querySelectorAll("[data-sik]").forEach(b => b.onclick = () => aiqSend(b.dataset.sik, file));
+}
+async function shareInHandle(x) {
+  if (!x || (!x.path && !x.text && !x.error)) return;
+  show("ai");
+  if (x.error) return toast(x.error === "too_big" ? "ไฟล์ใหญ่เกินไป (คลิปไม่เกิน 50 MB)" : "เปิดไฟล์ที่แชร์มาไม่ได้");
+  if (x.path) {
+    let blob; try { blob = await (await fetch(CAP.convertFileSrc("file://" + x.path))).blob(); } catch (e) { return toast("เปิดไฟล์ที่แชร์มาไม่ได้"); }
+    const type = x.type && !/\*/.test(x.type) ? x.type : blob.type || "";
+    const file = new File([blob], x.name || "shared", { type });
+    if (/^video\//.test(type)) return shareInConfirmClip(file);
+    if (/^image\//.test(type)) return shareInPickPhoto(file);
+    return toast("ไฟล์ชนิดนี้ยังไม่รองรับ");
+  }
+  if (x.text) {
+    const ta = document.getElementById("tk-t");
+    if (ta) { ta.value = String(x.text).slice(0, 6000); ta.scrollIntoView({ block: "center" }); }
+    toast(/tiktok\.com|xhslink|xiaohongshu/i.test(x.text) ? "วางข้อความแล้ว · ถ้าอยากให้ AI ดูคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา" : "วางข้อความที่แชร์มาแล้ว กด \"ให้ AI อ่านละเอียด\"");
+  }
+}
+addEventListener("load", () => {
+  if (typeof isNative === "undefined" || !isNative || !CAP) return;
+  const SI = CAP.registerPlugin ? CAP.registerPlugin("ShareIn") : plug("ShareIn"); if (!SI) return;
+  try { SI.addListener("shared", shareInHandle); SI.take().then(shareInHandle).catch(() => { }); } catch (e) { }
+});
