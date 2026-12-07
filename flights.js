@@ -186,7 +186,7 @@ function flightsSectionHTML() {
 }
 
 /* ---------- ฟอร์ม ---------- */
-const FL_FIELDS = [["no", "เลขไฟลต์", "เช่น CZ5096", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"],
+const FL_FIELDS = [["no", "เลขไฟลต์", "เช่น TG614", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"],
   ["dep", "ออก", "", "time"], ["arr", "ถึง", "", "time"], ["termD", "อาคารขาออก", "เช่น T1", "text"], ["gate", "เกต", "", "text"], ["seat", "ที่นั่ง", "", "text"], ["pnr", "รหัสจอง", "", "text"]];
 function flFieldsHTML(f, p) {
   return `<div class="fl-grid">${FL_FIELDS.map(([k, l, ph, ty]) => `<label><span>${l}</span><input class="fld" data-k="${k}" id="${p}-${k}" type="${ty}" value="${esc(f[k] || "")}" placeholder="${esc(ph)}" ${ty === "text" ? 'autocapitalize="characters" autocomplete="off"' : ""}></label>`).join("")}</div>`;

@@ -2,7 +2,7 @@
    - แต่ละเมืองมีไฟล์ <เมือง>.pmtiles (zoom 0-15) ดาวน์โหลดเก็บแยกเมืองได้
    - ไม่มีป้ายชื่อถนนบนแผนที่ เพราะต้องใช้ไฟล์ฟอนต์จีนขนาดใหญ่ ป้ายชื่อทั้งหมดมาจากสถานที่/สถานีของเรา */
 /* ที่อยู่ไฟล์แผนที่: เว็บ = ไฟล์ข้างๆ หน้าเว็บ · แอปจริง = ในแอป (เมืองที่ติดมา) หรือดึงจากเว็บของแอป (เมืองอื่น) */
-const MAP_REMOTE = "https://norapoltee1-design.github.io/cd-trip-7k3q/";
+const MAP_REMOTE = "https://wanlaapp.github.io/wanla/";
 const mapSrc = ci => (typeof isNative !== "undefined" && isNative && !ci.bundled) ? MAP_REMOTE + ci.file : ci.file;
 const BM = (() => {
   const CACHE = "cd-map-v1";

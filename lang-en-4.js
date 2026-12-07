@@ -5,8 +5,6 @@ Object.assign(LANG_EN, {
   "⭐ เลือกจากที่เที่ยวฮิต": "⭐ Choose from popular places",
   "หรือเพิ่มเอง แล้วปักหมุดบนแผนที่": "or add your own and drop a pin on the map",
   "เดิน ~{n} นาที": "Walk ~{n} min",
-  "{n} กม. จากที่พัก 鑫源酒店": "{n} km from hotel 鑫源酒店",
-  "{n} ม. จากที่พัก 鑫源酒店": "{n} m from hotel 鑫源酒店",
   "ตรวจใน Amap": "Check in Amap",
   "📍 ตรวจใน Amap": "📍 Check in Amap",
   "ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า": "No coordinates needed: the \"Go\" button has Amap search this name and find the location itself (Chinese names work best). If search results appear below, tap one to use a more exact location.",
