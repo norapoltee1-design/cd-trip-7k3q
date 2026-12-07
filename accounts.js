@@ -119,7 +119,7 @@ async function acctEnter(j) {
     if (cloud && cloud.data) {
       if (has && !(await askYes("ในเครื่องนี้และบนคลาวด์มีข้อมูลของบัญชีนี้ทั้งคู่ จะใช้ชุดไหน? (ถ้าเลือกข้อมูลในเครื่อง จะอัปโหลดทับคลาวด์)", "ใช้ข้อมูลจากคลาวด์", "ใช้ข้อมูลในเครื่อง"))) { localStorage.setItem(sk, JSON.stringify({ at: null, dirty: true })); }
       else { localStorage.setItem(ukey, JSON.stringify(cloud.data)); localStorage.setItem(sk, JSON.stringify({ at: cloud.updated_at, dirty: false })); }
-    } else if (!has && guest && (await askYes("ย้ายทริปที่อยู่ในเครื่องนี้เข้าบัญชีของคุณด้วยไหม? (ข้อมูลผู้เยี่ยมชมจะยังอยู่ในเครื่องเหมือนเดิม)", "ย้ายเข้าบัญชี", "ไม่ย้าย"))) {
+    } else if (!has && guest && (() => { try { return JSON.parse(guest).trips.length > 0; } catch (e) { return false; } })() && (await askYes("ย้ายทริปที่อยู่ในเครื่องนี้เข้าบัญชีของคุณด้วยไหม? (ข้อมูลผู้เยี่ยมชมจะยังอยู่ในเครื่องเหมือนเดิม)", "ย้ายเข้าบัญชี", "ไม่ย้าย"))) {
       localStorage.setItem(ukey, guest); localStorage.setItem(sk, JSON.stringify({ at: null, dirty: true }));
     }
   } catch (e) { }

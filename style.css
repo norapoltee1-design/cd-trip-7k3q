@@ -597,3 +597,6 @@ span.tmini{cursor:default}
 .lp{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:var(--bg);text-align:center}
 .lp-logo{width:96px;height:96px;border-radius:22px;box-shadow:var(--shadow)}.lp h1{margin:0;font-size:24px}.lp p{margin:0}
 .lp-btns{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}.lp-btns .btn{min-height:54px;font-size:18px}
+/* ===== ยังไม่มีทริป / ทริปตัวอย่าง ===== */
+body.no-trips .hero{display:none}
+.tag.sample{background:transparent;color:var(--accent-ink);border:1.5px dashed var(--accent)}

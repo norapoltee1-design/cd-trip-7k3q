@@ -13,7 +13,7 @@ function startScreen() {
     <div class="st-btns">
       <button class="btn primary" data-st="new" style="--c:var(--accent)">🧳 สร้างทริปใหม่</button>
       ${ACCT ? "" : `<div class="st-row"><button class="btn" data-st="in">เข้าสู่ระบบ</button><button class="btn" data-st="up">สมัครสมาชิก</button></div>`}
-      <button class="btn ghost" data-st="demo">ดูทริปตัวอย่าง (เฉิงตู ปีใหม่)</button>
+      <button class="btn ghost" data-st="demo">ดูทริปตัวอย่าง (เฉิงตู 3 วัน)</button>
     </div>
     <p class="mut st-note">ไม่ต้องสมัครก็ใช้ได้ สมัครเมื่ออยากแยกข้อมูลของแต่ละคนและซิงก์ข้ามเครื่อง</p></div>`;
   document.body.appendChild(el); document.body.classList.add("ob-open");
@@ -21,7 +21,7 @@ function startScreen() {
   const close = () => { el.remove(); document.body.classList.remove("ob-open"); };
   el.onclick = e => {
     const b = e.target.closest("[data-st]"); if (!b) return; const k = b.dataset.st; close();
-    if (k === "new") tripWizard(); else if (k === "in") authDialog("in"); else if (k === "up") authDialog("up"); else show("days");
+    if (k === "new") tripWizard(); else if (k === "in") authDialog("in"); else if (k === "up") authDialog("up"); else addSampleTrip();
   };
 }
 

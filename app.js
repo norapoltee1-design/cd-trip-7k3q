@@ -115,7 +115,7 @@ const pad = n => n;
 function renderHero() {
   const t = activeTrip(), di = tripDayIndex(), n = S.days.length;
   $("#hero-title").textContent = t.name;
-  $("#hero-kicker").textContent = rangeText(t.start, n);
+  $("#hero-kicker").textContent = rangeText(t.start, n) + (t.sample ? " · ตัวอย่าง" : "");
   $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di < n ? `วันนี้คือ DAY ${di + 1} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
   const stops = S.days.reduce((a, d) => a + d.points.length, 0), hotels = tripHotels().length;
   $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พัก</span>` : ""}`;
@@ -438,7 +438,7 @@ function renderNotes() {
   };
   $("#bk-rst").onclick = async () => {
     const t = activeTrip();
-    if (await askYes("รีเซ็ตทริป \"" + t.name + "\" (แผน โน้ต ค่าใช้จ่าย ฯลฯ) กลับเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้", "รีเซ็ต", "ยกเลิก", true)) { setActiveData(t.seed ? seedData() : blankData(t.start, S.days.length)); cur = 0; save(); renderAll(); toast("รีเซ็ตแล้ว"); }
+    if (await askYes("รีเซ็ตทริป \"" + t.name + "\" (แผน โน้ต ค่าใช้จ่าย ฯลฯ) กลับเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้", "รีเซ็ต", "ยกเลิก", true)) { setActiveData(t.sample ? sampleData(t.start) : blankData(t.start, S.days.length)); cur = 0; save(); renderAll(); toast("รีเซ็ตแล้ว"); }
   };
 }
 
@@ -501,6 +501,8 @@ function renderSubnav(v) {
   el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${l}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
 }
 function show(v) {
+  if (!hasTrips() && (v === "days" || SUBNAV.some(x => x[0] === v))) v = "trips";   // ยังไม่มีทริป: หน้าในแท็บทริปพาไปหน้ารายการทริป (ว่าง)
+  document.body.classList.toggle("no-trips", !hasTrips());
   if (typeof pushViewState === "function") pushViewState(v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));

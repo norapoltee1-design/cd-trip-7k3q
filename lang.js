@@ -87,7 +87,7 @@ const LT = (function () {
         if (s.name && name) { exact.set(s.name, name); exact.set(String(s.name).replace(/\s*\(.*$/, ""), name); }
         if (s.desc && z && z[1]) exact.set(s.desc, z[1]);
       }
-      for (const d of (typeof DAYS !== "undefined" ? DAYS : [])) [d.start, d.end, ...(d.points || []), ...(d.after || [])].forEach(p => {
+      for (const d of (typeof SAMPLE_DAYS !== "undefined" ? SAMPLE_DAYS : [])) [d.start, d.end, ...(d.points || []), ...(d.after || [])].forEach(p => {
         const z = p && zhMap[p.zh]; if (z && p.name && z[0]) exact.set(p.name, z[0]); if (z && p.desc && z[1]) exact.set(p.desc, z[1]);
       });
     } catch (e) { }
