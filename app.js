@@ -501,9 +501,10 @@ function renderSubnav(v) {
   el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${l}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
 }
 function show(v) {
-  if (!hasTrips() && (v === "days" || SUBNAV.some(x => x[0] === v))) v = "trips";   // ยังไม่มีทริป: หน้าในแท็บทริปพาไปหน้ารายการทริป (ว่าง)
+  const want = v;
+  if (!hasTrips() && (v === "days" || SUBNAV.some(x => x[0] === v))) { v = "trips"; if (want !== "days") toast("ยังไม่มีทริป สร้างทริปหรือเปิดทริปตัวอย่างก่อน"); }   // ยังไม่มีทริป: หน้าในแท็บทริปพาไปหน้ารายการทริป (ว่าง)
   document.body.classList.toggle("no-trips", !hasTrips());
-  if (typeof pushViewState === "function") pushViewState(v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้
+  if (typeof pushViewState === "function") pushViewState(want === "days" ? "days" : v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้ (หน้ารายการทริปที่ว่างทำหน้าที่เป็นหน้าแรก: ไม่ push ไม่งั้นปุ่มย้อนวนอยู่ที่เดิม)
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
   const tabOf = v === "cal" || v === "acct" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
