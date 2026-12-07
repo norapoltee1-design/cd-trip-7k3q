@@ -10,3 +10,4 @@ ios/App/App/public/
 ios/DerivedData/
 *.apk
 *.aab
+smoke/
